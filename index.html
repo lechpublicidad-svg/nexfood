@@ -550,7 +550,7 @@ body::after  { content:none !important; }
           <div class="form-group full"><label>Hotel / Hostal</label><input type="text" id="hotel" placeholder="Nombre del hotel (si aplica)"></div>
           <div class="form-group"><label>Habitación</label><input type="text" id="habitacion" placeholder="Ej: 204"></div>
           <div class="form-group"><label>Método de Pago *</label>
-            <select id="pago"><option value="">-- Seleccionar --</option><option>EFECTIVO</option><option>TARJETA</option><option>BIZUM</option><option>CRÉDITO</option></select>
+            <select id="pago"><option value="">-- Seleccionar --</option><option>EFECTIVO</option><option>BIZUM</option><option>Datáfono / TPV</option></select>
           </div>
           <div class="form-group full"><label>Dirección *</label><input type="text" id="direccion" placeholder="Calle, número, piso, puerta"></div>
           <div class="form-group full"><label>Acceso (piso, escalera, puerta)</label><input type="text" id="acceso" placeholder="Ej: Piso 2, escalera B, puerta 3"></div>
@@ -1079,8 +1079,8 @@ function nfControlCalidad(d) {
   if (d.domCents < 0) fallos.push('Coste de envío inválido');
   if (d.totalCents !== d.subCents + d.domCents) fallos.push('El total no coincide con subtotal + envío');
   if (!d.pago) fallos.push('Falta la forma de pago');
-  if (d.pago && d.pago !== 'EFECTIVO' && d.pago !== 'BIZUM') {
-    avisos.push('Forma de pago "' + d.pago + '" no está entre las admitidas por la orden (EFECTIVO / BIZUM); se imprimirá tal como viene en el pedido.');
+  if (d.pago && d.pago !== 'EFECTIVO' && d.pago !== 'BIZUM' && d.pago !== 'Datáfono / TPV') {
+    avisos.push('Forma de pago "' + d.pago + '" no está entre las admitidas (EFECTIVO / BIZUM / Datáfono / TPV); se imprimirá tal como viene en el pedido.');
   }
   if (!d.eta) fallos.push('Falta la hora estimada de entrega');
   // Coherencia de la tarifa (solo cuando hay envío a domicilio)
@@ -2224,7 +2224,8 @@ function parsearDatos() {
   }
 
   // PAGO
-  if (/tarjeta|card|visa|mastercard/i.test(texto))         { document.getElementById('pago').value='TARJETA';  E.pago=true; }
+  if (/dat[aá]fono|tpv/i.test(texto))                       { document.getElementById('pago').value='Datáfono / TPV'; E.pago=true; }
+  else if (/tarjeta|card|visa|mastercard/i.test(texto))    { document.getElementById('pago').value='Datáfono / TPV'; E.pago=true; }
   else if (/efectivo|cash|metalico|met[aá]lico/i.test(texto)) { document.getElementById('pago').value='EFECTIVO'; E.pago=true; }
   else if (/bizum/i.test(texto))                           { document.getElementById('pago').value='BIZUM';    E.pago=true; }
 
