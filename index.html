@@ -364,14 +364,22 @@ header span {
 .cat-master.abierto .cat-row-chev { background:var(--gc); color:#fff; transform:rotate(180deg); animation:nfFlechaAbierta 1.3s ease-in-out infinite; }
 #catalogoBody[hidden] { display:none; }
 .cat-master-wrap .cat-tabs.cat-acordeon { padding:10px 0 2px; background:transparent; }
-.cat-group { --gc:#64748B; margin-bottom:9px; border:2px solid var(--gc); border-radius:14px; overflow:hidden; background:#fff; }
-.cat-group-btn { width:100%; display:flex; align-items:center; gap:10px; padding:14px 15px; border:none; background:color-mix(in srgb, var(--gc) 10%, #fff); color:var(--text); font-family:'DM Sans',sans-serif; font-size:15px; font-weight:900; letter-spacing:.7px; text-transform:uppercase; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.cat-group-dot { width:11px; height:11px; border-radius:50%; background:var(--gc); flex-shrink:0; }
-.cat-group-name { flex:1; }
-.cat-group-count { padding:3px 9px; border-radius:999px; background:var(--gc); color:#fff; font-size:11px; font-weight:800; letter-spacing:0; text-transform:none; white-space:nowrap; }
-.cat-group-body { display:none; padding:10px 10px 3px; background:#fff; }
-.cat-group.abierto .cat-group-body { display:block; }
-.cat-group.abierto .cat-group-btn .cat-row-chev { background:var(--gc); color:#fff; transform:rotate(180deg); }
+.cat-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.cat-tile { --gc:#64748B; min-height:58px; display:flex; align-items:center; gap:9px; padding:10px 12px; border:2px solid var(--gc); border-radius:13px; background:color-mix(in srgb, var(--gc) 8%, #fff); color:var(--text); font-family:'DM Sans',sans-serif; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .15s, box-shadow .15s, transform .15s; }
+.cat-tile:active { transform:translateY(1px); }
+.cat-tile.activa { background:color-mix(in srgb, var(--gc) 18%, #fff); box-shadow:0 4px 14px color-mix(in srgb, var(--gc) 28%, transparent); }
+.cat-tile-icon { font-size:21px; line-height:1; flex-shrink:0; }
+.cat-tile-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.cat-tile-name { font-size:13px; font-weight:900; letter-spacing:.45px; text-transform:uppercase; line-height:1.15; overflow-wrap:anywhere; }
+.cat-tile-count { font-size:11px; font-weight:700; color:var(--muted); line-height:1; }
+.cat-tile.ancha { grid-column:1 / -1; }
+.cat-detail { margin-top:10px; }
+.cat-subcats { display:none; }
+.cat-subcats.activa { display:block; }
+.cat-item.directa { display:none; margin-bottom:0; }
+.cat-item.directa.activa { display:block; }
+.cat-item.directa > .cat-row { display:none; }
+.cat-item.directa .cat-panel { border-top:1px solid var(--gc); border-radius:12px; }
 #secManual { scroll-margin-top:92px; }
 .sin-resultados { padding:12px 14px; margin-bottom:10px; background:#FFF7ED; border:2px dashed #EA580C; border-radius:12px; color:#7C2D12; font-size:13px; font-weight:700; line-height:1.45; }
 .sin-resultados .sr-btn { display:block; width:100%; margin-top:10px; padding:11px; border:none; border-radius:10px; background:linear-gradient(135deg,#4C1D95,#7C3AED); color:#fff; font-weight:800; font-size:13px; cursor:pointer; }
@@ -1108,19 +1116,21 @@ function init() {
   _catFilas = {};
 
   // Grupos ordenados. Empleados siempre al final.
-  const GRUPOS = [
-    { titulo:'🍔 Comida',      color:'#DC2626', cats:['BURGER','BURRITO','CARNES','POLLO','PESCADOS','TACOS','QUESADILLA','NACHOS','PERRITO','SANDWICH','PIZZA'] },
-    { titulo:'🍟 Entrantes',   color:'#F97316', cats:['ENTRANTES','ENSALADAS','GUARNICION','EXTRAS'] },
-    { titulo:'🥤 Refrescos',   color:'#0284C7', cats:['REFRESCOS'] },
-    { titulo:'🍺 Alcohol',     color:'#7C3AED', cats:['CERVEZA','VINOS','CAVA','LICORES','PACKS'] },
-    { titulo:'🚬 Cigarrillos', color:'#475569', cats:['CIGARRILLOS'] },
-    { titulo:'🍰 Postres',     color:'#DB2777', cats:['POSTRES'] }
+  const TILES = [
+    { key:'COMIDA', titulo:'Comida', icono:'🍔', color:'#DC2626', cats:['BURGER','BURRITO','CARNES','POLLO','PESCADOS','TACOS','QUESADILLA','NACHOS','PERRITO','SANDWICH','PIZZA'] },
+    { key:'ENTRANTES', titulo:'Entrantes', icono:'🍟', color:'#F97316', cat:'ENTRANTES' },
+    { key:'ENSALADAS', titulo:'Ensaladas', icono:'🥗', color:'#16A34A', cat:'ENSALADAS' },
+    { key:'GUARNICION', titulo:'Guarniciones', icono:'🍚', color:'#D97706', cat:'GUARNICION' },
+    { key:'REFRESCOS', titulo:'Refrescos', icono:'🥤', color:'#0284C7', cat:'REFRESCOS' },
+    { key:'ALCOHOL', titulo:'Alcohol', icono:'🍺', color:'#7C3AED', cats:['CERVEZA','VINOS','CAVA','LICORES','PACKS'] },
+    { key:'CIGARRILLOS', titulo:'Cigarrillos', icono:'🚬', color:'#475569', cat:'CIGARRILLOS' },
+    { key:'POSTRES', titulo:'Postres', icono:'🍰', color:'#DB2777', cat:'POSTRES' },
+    { key:'EXTRAS', titulo:'Extras', icono:'➕', color:'#0F766E', cat:'EXTRAS', ancha:true }
   ];
-  // Categorías nuevas que no estén en ningún grupo van a "Otros" (nunca desaparecen)
   const conocidas = new Set(['EMPLEADOS']);
-  GRUPOS.forEach(g => g.cats.forEach(c => conocidas.add(c)));
+  TILES.forEach(t => (t.cats || [t.cat]).forEach(c => conocidas.add(c)));
   const desconocidas = catsRaw.filter(c => !conocidas.has(c));
-  if (desconocidas.length) GRUPOS.push({ titulo:'🛒 Otros', color:'#64748B', cats:desconocidas });
+  if (desconocidas.length) TILES.push({ key:'OTROS', titulo:'Otros', icono:'🛒', color:'#64748B', cats:desconocidas, ancha:true });
 
   function crearFila(cat, color, esTodo) {
     const n = esTodo ? catalogo.length : catalogo.filter(p => p.cat === cat).length;
@@ -1140,25 +1150,30 @@ function init() {
     return wrap;
   }
 
-  GRUPOS.forEach(g => {
-    const presentes = g.cats.filter(c => catsRaw.includes(c));
-    if (!presentes.length) return;
-    const grupo = document.createElement('div');
-    grupo.className = 'cat-group'; grupo.style.setProperty('--gc', g.color);
-    const gbtn = document.createElement('button');
-    gbtn.type = 'button'; gbtn.className = 'cat-group-btn'; gbtn.setAttribute('aria-expanded', 'false');
-    const gdot = document.createElement('span'); gdot.className = 'cat-group-dot';
-    const gname = document.createElement('span'); gname.className = 'cat-group-name'; gname.textContent = g.titulo;
-    const gcount = document.createElement('span'); gcount.className = 'cat-group-count';
-    gcount.textContent = presentes.length === 1 ? catalogo.filter(p => p.cat === presentes[0]).length + ' productos' : presentes.length + ' categorías';
-    const gchev = document.createElement('span'); gchev.className = 'cat-row-chev'; gchev.textContent = '▾';
-    gbtn.appendChild(gdot); gbtn.appendChild(gname); gbtn.appendChild(gcount); gbtn.appendChild(gchev);
-    gbtn.onclick = () => nfToggleGrupo(gbtn);
-    const gbody = document.createElement('div'); gbody.className = 'cat-group-body';
-    presentes.forEach(c => gbody.appendChild(crearFila(c, g.color, false)));
-    grupo.appendChild(gbtn); grupo.appendChild(gbody);
-    tabsEl.appendChild(grupo);
+  const grid = document.createElement('div'); grid.className = 'cat-grid';
+  const detail = document.createElement('div'); detail.className = 'cat-detail'; detail.id = 'catDetail';
+  TILES.forEach(t => {
+    const cats = (t.cats || [t.cat]).filter(c => catsRaw.includes(c));
+    if (!cats.length) return;
+    const tile = document.createElement('button');
+    tile.type = 'button'; tile.className = 'cat-tile' + (t.ancha ? ' ancha' : '');
+    tile.dataset.key = t.key; tile.style.setProperty('--gc', t.color); tile.setAttribute('aria-expanded', 'false');
+    const icon = document.createElement('span'); icon.className = 'cat-tile-icon'; icon.textContent = t.icono;
+    const text = document.createElement('span'); text.className = 'cat-tile-text';
+    const name = document.createElement('span'); name.className = 'cat-tile-name'; name.textContent = t.titulo;
+    const count = document.createElement('span'); count.className = 'cat-tile-count';
+    const total = catalogo.filter(p => cats.includes(p.cat)).length;
+    count.textContent = t.cats ? cats.length + ' categorías' : total + (total === 1 ? ' producto' : ' productos');
+    text.appendChild(name); text.appendChild(count); tile.appendChild(icon); tile.appendChild(text);
+    tile.onclick = () => nfToggleTile(t.key, tile); grid.appendChild(tile);
+    if (t.cats) {
+      const sub = document.createElement('div'); sub.className = 'cat-subcats'; sub.dataset.key = t.key;
+      cats.forEach(c => sub.appendChild(crearFila(c, t.color, false))); detail.appendChild(sub);
+    } else {
+      const fila = crearFila(t.cat, t.color, false); fila.classList.add('directa'); fila.dataset.key = t.key; detail.appendChild(fila);
+    }
   });
+  tabsEl.appendChild(grid); tabsEl.appendChild(detail);
   const mc = document.getElementById('catMasterCount'); if (mc) mc.textContent = catalogo.length;
   nfPosicionarGrid();
 
@@ -2008,27 +2023,29 @@ function nfCerrarCatalogoUI() {
   const btn = document.getElementById('catMasterBtn');
   if (body) body.hidden = true;
   if (btn) { btn.classList.remove('abierto'); btn.setAttribute('aria-expanded', 'false'); }
-  document.querySelectorAll('.cat-group.abierto').forEach(g => {
-    g.classList.remove('abierto');
-    const b = g.querySelector('.cat-group-btn'); if (b) b.setAttribute('aria-expanded', 'false');
-  });
+  document.querySelectorAll('.cat-tile.activa').forEach(t => { t.classList.remove('activa'); t.setAttribute('aria-expanded', 'false'); });
+  document.querySelectorAll('.cat-subcats.activa, .cat-item.directa.activa').forEach(el => el.classList.remove('activa'));
 }
 
-function nfToggleGrupo(btn) {
-  const grupo = btn.closest('.cat-group');
-  if (!grupo) return;
-  const estabaAbierto = grupo.classList.contains('abierto');
-  document.querySelectorAll('.cat-group.abierto').forEach(g => {
-    g.classList.remove('abierto');
-    const b = g.querySelector('.cat-group-btn'); if (b) b.setAttribute('aria-expanded', 'false');
-  });
+function nfToggleTile(key, tile) {
+  const estabaActiva = tile.classList.contains('activa');
+  const sb = document.getElementById('searchInput'); if (sb) sb.value = '';
+  nfSincronizarBusqueda('', true);
+  document.querySelectorAll('.cat-tile.activa').forEach(t => { t.classList.remove('activa'); t.setAttribute('aria-expanded', 'false'); });
+  document.querySelectorAll('.cat-subcats.activa, .cat-item.directa.activa').forEach(el => el.classList.remove('activa'));
   nfCerrarCategorias(); catActiva = ''; nfSeccionesEmpleado(false);
-  if (!estabaAbierto) {
-    grupo.classList.add('abierto');
-    btn.setAttribute('aria-expanded', 'true');
+  if (!estabaActiva) {
+    tile.classList.add('activa'); tile.setAttribute('aria-expanded', 'true');
+    const sub = document.querySelector('.cat-subcats[data-key="' + key + '"]');
+    const directa = document.querySelector('.cat-item.directa[data-key="' + key + '"]');
+    if (sub) sub.classList.add('activa');
+    if (directa && _catFilas[key]) {
+      directa.classList.add('activa'); directa.classList.add('abierta');
+      _catFilas[key].btn.setAttribute('aria-expanded', 'true'); _catFilas[key].panel.hidden = false; catActiva = key;
+    }
+    setTimeout(() => tile.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }
-  nfPosicionarGrid();
-  renderProducts();
+  nfPosicionarGrid(); renderProducts();
 }
 
 function nfToggleCatalogo() {
