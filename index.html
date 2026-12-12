@@ -572,13 +572,12 @@ body::after  { content:none !important; }
     <!-- CARTA -->
     <div class="section sec-naranja">
       <div class="section-title" style="background:linear-gradient(135deg,#C2410C,#F97316);">🍽️ Carta de Productos</div>
-      <div class="search-box buscador-principal"><label class="buscar-label" for="searchInput"><span class="bp-lupa">🔍</span> Buscar Producto</label>
-<input type="text" id="searchInput" placeholder="Escribe aquí para buscar un producto..." autocomplete="off"></div>
+      <div class="search-box buscador-principal">
+<input type="text" id="searchInput" placeholder="🔍 Buscar producto..." aria-label="Buscar producto" autocomplete="off"></div>
       <div class="search-results" id="searchResultsHost" style="display:none;"><div class="sin-resultados" id="sinResultados" style="display:none;"></div></div>
       <div class="cat-master-wrap">
         <button type="button" class="cat-master" id="catMasterBtn" onclick="nfToggleCatalogo()" aria-expanded="false">
-          <span class="cat-master-name">📚 Ver catálogo por categorías</span>
-          <span class="cat-row-count" id="catMasterCount">0</span>
+          <span class="cat-master-name">📚 Ver categorías</span>
           <span class="cat-row-chev">▾</span>
         </button>
         <div id="catalogoBody" hidden><div class="cat-tabs" id="catTabs"></div></div>
