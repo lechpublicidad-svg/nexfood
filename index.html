@@ -350,13 +350,16 @@ header span {
 
 
 /* ═══ BUSCADOR PRINCIPAL + CATÁLOGO EN ACORDEÓN ═══ */
-.search-box.buscador-principal { padding:14px 16px 16px; background:linear-gradient(180deg,#FFF1E6,#fff); border-bottom:2px solid #FDBA74; }
+.search-box.buscador-principal { padding:14px 16px 8px; background:linear-gradient(180deg,#FFF1E6,#fff); border-bottom:none; }
 .buscador-principal .buscar-label { font-size:15px; padding:7px 16px; }
 .buscador-principal #searchInput { font-size:17px; padding:15px 18px; min-height:54px; }
-.cat-master-wrap { padding:12px 14px 4px; background:#fff; }
-.cat-master { --gc:#EA580C; width:100%; display:flex; align-items:center; gap:10px; padding:13px 14px; text-align:left; cursor:pointer; background:#fff; color:var(--text); border:1px solid var(--border); border-left:5px solid var(--gc); border-radius:12px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; scroll-margin-top:92px; -webkit-tap-highlight-color:transparent; }
+.cat-master-wrap { padding:0 16px 16px; background:#fff; }
+.cat-master { --gc:#EA580C; width:100%; min-height:54px; display:flex; align-items:center; gap:10px; padding:15px 18px; text-align:left; cursor:pointer; background:#FFF7ED; color:var(--text); border:3px solid var(--gc); border-radius:10px; box-shadow:0 3px 12px rgba(234,88,12,.16); font-family:'DM Sans',sans-serif; font-size:15px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; scroll-margin-top:92px; -webkit-tap-highlight-color:transparent; transition:background .15s, box-shadow .15s, transform .15s; }
+.cat-master:hover { background:#FFEDD5; box-shadow:0 5px 16px rgba(234,88,12,.22); }
+.cat-master:active { transform:translateY(1px); }
+.cat-master .cat-row-chev { width:28px; height:28px; color:#EA580C; background:#FFEDD5; }
 .cat-master-name { flex:1; }
-.cat-master.abierto { background:#FFF7ED; border-color:var(--gc); }
+.cat-master.abierto { background:#FFEDD5; border-color:var(--gc); box-shadow:0 5px 16px rgba(234,88,12,.24); }
 .cat-master.abierto .cat-row-count { background:var(--gc); color:#fff; }
 .cat-master.abierto .cat-row-chev { background:var(--gc); color:#fff; transform:rotate(180deg); animation:nfFlechaAbierta 1.3s ease-in-out infinite; }
 #catalogoBody[hidden] { display:none; }
