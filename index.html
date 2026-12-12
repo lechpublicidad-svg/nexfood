@@ -454,6 +454,8 @@ input:focus,select:focus,textarea:focus { border-color:#15803D !important; box-s
 .cat-tile { box-shadow:0 3px 10px rgba(69,26,3,.10); }
 .btn-generar,.btn-manual { background:linear-gradient(135deg,#B91C1C,#DC2626 55%,#14532D) !important; border:2px solid #F59E0B !important; }
 @media (prefers-reduced-motion: reduce) { header::after{animation:none} }
+.qty-btn,.card-qty-btn,.del-btn { min-width:34px; min-height:34px; }
+footer,.footer { background:linear-gradient(135deg,#052E22,#7F1D1D) !important; color:#FFF7E8 !important; }
 </style>
 </head>
 <body>
@@ -461,7 +463,7 @@ input:focus,select:focus,textarea:focus { border-color:#15803D !important; box-s
 
 
 <!-- SPLASH NAVIDAD -->
-<div id="splashScreen">
+<div id="splashScreen" onclick="this.style.display='none'" title="Tocar para entrar">
   <div id="splashBg">
     <div class="otono-sol"></div>
     <div class="otono-niebla"></div>
@@ -584,7 +586,6 @@ body::after  { content:none !important; }
   <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:2px;">
     <h1>NEXFOOD</h1>
   </div>
-  <div class="ticket-badge" id="headerTicket">TICKET #8625A</div>
 </header>
 
 <div class="container">
@@ -1005,6 +1006,36 @@ const catalogo = [
 let pedido = [];
 let catActiva = '';
 let pendientesAmbiguos = []; // productos del cliente sin resolver
+let _generandoTirilla = false;
+const NF_BORRADOR_MS = 4 * 60 * 60 * 1000;
+const NF_CAMPOS_BORRADOR = ['cliente','movil','hotel','habitacion','pago','direccion','cp','ciudad','notaExtra','pasteBox'];
+function nfGuardarBorrador() {
+  try {
+    const datos = { ts: Date.now(), pedido, pendientesAmbiguos, dom: document.getElementById('domToggle')?.checked !== false, campos:{} };
+    NF_CAMPOS_BORRADOR.forEach(id => { const el=document.getElementById(id); if(el) datos.campos[id]=el.value; });
+    localStorage.setItem('nf_borrador', JSON.stringify(datos));
+  } catch(e) {}
+}
+function nfLimpiarBorrador() {
+  try {
+    localStorage.removeItem('nf_borrador');
+    ['nf_pedido','nf_cliente','nf_movil','nf_hotel','nf_habitacion','nf_pago','nf_direccion','nf_cp','nf_notaExtra'].forEach(k=>localStorage.removeItem(k));
+  } catch(e) {}
+}
+function nfRestaurarBorrador() {
+  try {
+    const raw = localStorage.getItem('nf_borrador');
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !d.ts || Date.now() - d.ts > NF_BORRADOR_MS) { nfLimpiarBorrador(); return false; }
+    if (Array.isArray(d.pedido)) pedido = d.pedido.filter(i => i && i.nombre && Number.isFinite(+i.precio) && Number.isFinite(+i.qty));
+    if (Array.isArray(d.pendientesAmbiguos)) pendientesAmbiguos = d.pendientesAmbiguos;
+    NF_CAMPOS_BORRADOR.forEach(id => { const el=document.getElementById(id); if(el && d.campos && d.campos[id] != null) el.value=d.campos[id]; });
+    const dom=document.getElementById('domToggle'); if(dom) dom.checked = d.dom !== false;
+    if (document.getElementById('cp')?.value && typeof checkCP==='function') checkCP(document.getElementById('cp').value);
+    return true;
+  } catch(e) { return false; }
+}
 
 // ── NORMALIZAR (quitar tildes, minúsculas) ──
 function normalizar(s) {
@@ -1273,16 +1304,14 @@ function init() {
   const ticketInput = document.getElementById('ticketNum');
   ticketInput.addEventListener('input', () => {
     ticketInput.value = ticketInput.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5);
-    document.getElementById('headerTicket').textContent = 'TICKET #' + ticketInput.value;
   });
   ticketInput.addEventListener('change', () => nfMostrarTicket(ticketInput.value));
   renderProducts();
   renderEmpleados();
   updateTotals();
 
-  // ── PERSISTENCIA localStorage ──────────────────────────
-  const NF_CAMPOS = ['cliente','movil','hotel','habitacion','pago','direccion','cp','notaExtra','ticketNum'];
-  // Cargar datos guardados al iniciar
+  // ── PERSISTENCIA localStorage (borrador máximo 4 horas) ──
+  const NF_CAMPOS = ['ticketNum'];
   NF_CAMPOS.forEach(id => {
     const val = localStorage.getItem('nf_' + id);
     const el  = document.getElementById(id);
@@ -1291,15 +1320,26 @@ function init() {
   nfMostrarTicket(document.getElementById('ticketNum').value);
   setTimeout(nfCargarTicketCentral, 0);
   setInterval(nfCargarTicketCentral, 15000);
-  try {
-    const nfP = localStorage.getItem('nf_pedido');
-    if (nfP) { const p=JSON.parse(nfP); if(Array.isArray(p)&&p.length){pedido=p;renderOrder();} }
-  } catch(e){}
-  // Guardar en cada cambio
-  NF_CAMPOS.forEach(id => {
+  if (nfRestaurarBorrador()) { renderOrder(); renderProducts(); renderEmpleados(); }
+  NF_CAMPOS_BORRADOR.forEach(id => {
     const el = document.getElementById(id);
-    if (!el) return;
-    ['input','change'].forEach(ev => el.addEventListener(ev, () => localStorage.setItem('nf_'+id, el.value)));
+    if (el) ['input','change'].forEach(ev => el.addEventListener(ev, nfGuardarBorrador));
+  });
+  document.getElementById('domToggle')?.addEventListener('change', nfGuardarBorrador);
+  setInterval(() => {
+    try {
+      const d=JSON.parse(localStorage.getItem('nf_borrador')||'null');
+      if (d && Date.now()-d.ts>NF_BORRADOR_MS) { nfLimpiarBorrador(); resetPedido(); }
+    } catch(e) {}
+  }, 60000);
+  // Accesibilidad: asociar etiquetas y permitir teclado en títulos desplegables
+  document.querySelectorAll('label').forEach(label => {
+    const campo = label.parentElement?.querySelector('input,select,textarea');
+    if (campo && campo.id && !label.htmlFor) label.htmlFor = campo.id;
+  });
+  document.querySelectorAll('.section-title[onclick]').forEach(titulo => {
+    titulo.setAttribute('role','button'); titulo.setAttribute('tabindex','0');
+    titulo.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();titulo.click();} });
   });
 }
 
@@ -1309,6 +1349,7 @@ function renderProducts() {
   const grid = document.getElementById('productsGrid');
   grid.innerHTML = '';
   catalogo.filter(p => {
+    if (p.cat === 'EMPLEADOS') return false;
     const catOk = q ? true : (catActiva==='TODO' || p.cat===catActiva);
     // Normalizar nombre: quitar guiones, tildes, mayúsculas para búsqueda flexible
     const nombreNorm = normalizar(p.nombre).replace(/[-]/g,' ').replace(/\s+/g,' ');
@@ -1408,13 +1449,18 @@ function changeCardQty(nombre, delta, precio) {
 }
 
 // ── AGREGAR MANUAL ──
+function nfValidarProductoManual(nombre, precio, qty) {
+  if (!nombre) { alert('⚠️ Escribe el nombre del producto'); return false; }
+  if (!Number.isFinite(precio) || precio <= 0 || precio > 10000) { alert('⚠️ Escribe un precio válido mayor que cero'); return false; }
+  if (!Number.isInteger(qty) || qty < 1 || qty > 999) { alert('⚠️ La cantidad debe estar entre 1 y 999'); return false; }
+  return true;
+}
 function agregarManual() {
   const nombre = document.getElementById('manualNombre').value.trim();
   const precio = parseFloat(document.getElementById('manualPrecio').value);
-  const qty    = parseInt(document.getElementById('manualQty').value) || 1;
-  if (!nombre) { alert('⚠️ Escribe el nombre del producto'); return; }
-  if (isNaN(precio) || precio < 0) { alert('⚠️ Escribe un precio válido'); return; }
-  const ex = pedido.find(i => i.nombre===nombre);
+  const qty    = Number(document.getElementById('manualQty').value);
+  if (!nfValidarProductoManual(nombre, precio, qty)) return;
+  const ex = pedido.find(i => i.nombre===nombre && i.precio===precio && i.manual);
   if (ex) { ex.qty += qty; } else { pedido.push({nombre, precio, qty, manual:true}); }
   document.getElementById('manualNombre').value = '';
   document.getElementById('manualPrecio').value = '';
@@ -1428,11 +1474,10 @@ function agregarManual() {
 function agregarEmpleado() {
   const nombre = document.getElementById('empNombre').value.trim();
   const precio = parseFloat(document.getElementById('empPrecio').value);
-  const qty    = parseInt(document.getElementById('empQty').value) || 1;
-  if (!nombre) { alert('⚠️ Escribe el nombre del producto'); return; }
-  if (isNaN(precio) || precio < 0) { alert('⚠️ Escribe un precio válido'); return; }
-  const ex = pedido.find(i => i.nombre === nombre);
-  if (ex) { ex.qty += qty; } else { pedido.push({nombre, precio, qty, manual:true}); }
+  const qty    = Number(document.getElementById('empQty').value);
+  if (!nfValidarProductoManual(nombre, precio, qty)) return;
+  const ex = pedido.find(i => i.nombre === nombre && i.precio === precio && i.manual);
+  if (ex) { ex.qty += qty; } else { pedido.push({nombre, precio, qty, manual:true, cat:'EMPLEADOS'}); }
   document.getElementById('empNombre').value = '';
   document.getElementById('empPrecio').value = '';
   document.getElementById('empQty').value = '1';
@@ -1538,6 +1583,7 @@ function parsearDatos() {
     // Buscar coincidencias en catálogo
     const matches = [];
     catalogo.forEach(p => {
+      if (p.cat === 'EMPLEADOS') return;
       const npNorm  = normalizar(p.nombre).replace(/[()\-]/g,' ').replace(/\s+/g,' ').trim();
       const palProd = npNorm.split(' ').filter(w => w.length>2 && !STOP.has(w));
 
@@ -1575,6 +1621,7 @@ function parsearDatos() {
 
   renderOrder();
   document.getElementById('pasteBox').value='';
+  nfGuardarBorrador();
 
   // ── MENSAJE RESUMEN ──
   let msg = '';
@@ -1609,6 +1656,7 @@ function parsearDatos() {
 
 // ── RENDER ORDER ──
 function renderOrder() {
+  nfGuardarBorrador();
   const el = document.getElementById('orderItems');
   if (!pedido.length) {
     el.innerHTML = '<div class="empty-cart"><div class="icon">🛒</div><p>Agrega productos desde la carta</p></div>';
@@ -1616,7 +1664,7 @@ function renderOrder() {
   }
   el.innerHTML = pedido.map((item,i) => `
     <div class="order-item">
-      <div class="iname">${item.nombre}${item.manual?' <span class="manual-tag">MANUAL</span>':''}</div>
+      <div class="iname">${nfEsc(item.nombre)}${item.manual?' <span class="manual-tag">MANUAL</span>':''}</div>
       <div class="qty-controls">
         <button class="qty-btn" onclick="changeQty(${i},-1)">−</button>
         <span class="qty-num">${item.qty}</span>
@@ -1655,13 +1703,14 @@ function resetPedido() {
   document.getElementById('domToggle').checked=true;
   document.getElementById('cpAlerta').style.display='none';
   // Limpiar localStorage
-  ['nf_pedido','nf_cliente','nf_movil','nf_hotel','nf_habitacion',
-   'nf_pago','nf_direccion','nf_cp','nf_notaExtra'].forEach(k=>localStorage.removeItem(k));
-  renderOrder(); renderProducts();
+  nfLimpiarBorrador();
+  renderOrder(); renderProducts(); renderEmpleados();
   nfCancelarEdicion();
 }
 
 async function generarTirilla() {
+  if (_generandoTirilla) return;
+  _generandoTirilla = true;
   const cliente   = document.getElementById('cliente').value.trim();
   const movil     = document.getElementById('movil').value.trim();
   const hotel     = document.getElementById('hotel').value.trim();
@@ -1679,17 +1728,25 @@ async function generarTirilla() {
       pendientesAmbiguos.map(p => '   • ' + p).join('\n') +
       '\n\n¿Deseas continuar y generar la tirilla de todas formas?'
     );
-    if (!continuar) return;
+    if (!continuar) { _generandoTirilla = false; return; }
   }
 
   const btnGenerar = document.querySelector('.btn-generar');
   if (btnGenerar) btnGenerar.disabled = true;
+  const snapshotGeneracion = JSON.stringify({pedido, cliente, movil, hotel, habitacion, pago, direccion, cp, notaExtra});
+  if (!window.jspdf || !window.jspdf.jsPDF || typeof LOGO_B64 === 'undefined' || !LOGO_B64) {
+    alert('⚠️ No se pudo preparar la tirilla. Revisa la conexión y vuelve a intentarlo. No se gastó ningún ticket.');
+    _generandoTirilla = false;
+    if (btnGenerar) btnGenerar.disabled = false;
+    return;
+  }
   try {
     if (_editTicket !== null) ticket = nfNormalizarTicket(_editTicket);
     else ticket = await nfTicketRpc('nexfood_reservar_ticket');
     nfMostrarTicket(ticket);
   } catch(e) {
     alert('⚠️ No se pudo obtener el número de ticket central. La tirilla no se generó para evitar duplicados. Revisa la conexión y vuelve a intentarlo.');
+    _generandoTirilla = false;
     if (btnGenerar) btnGenerar.disabled = false;
     return;
   }
@@ -1910,24 +1967,44 @@ async function generarTirilla() {
   if (_editTicket !== null) nfSalirEdicion();
   nfMostrarTicket(nfSiguienteTicket(ticket));
   setTimeout(nfCargarTicketCentral, 300);
-  if (btnGenerar) btnGenerar.disabled = false;
 
   sonidoGenerarTirilla();
-  doc.save(`TIRILLA_${cliente.replace(/ /g,'_')}_${ticket}.pdf`);
-  // Limpiar todo después de generar
+  try {
+    doc.save(`TIRILLA_${cliente.replace(/[^\wáéíóúñü -]/gi,'').replace(/ /g,'_') || 'CLIENTE'}_${ticket}.pdf`);
+  } catch(e) {
+    alert('⚠️ El ticket ' + ticket + ' quedó reservado, pero no se pudo descargar el PDF. Los datos se conservan para revisar el problema.');
+    _generandoTirilla = false;
+    if (btnGenerar) btnGenerar.disabled = false;
+    return;
+  }
+  // Limpiar solo si el operador no empezó otro pedido
   setTimeout(() => {
-    pedido = [];
-    pendientesAmbiguos = [];
-    ['cliente','movil','hotel','habitacion','direccion','cp','pasteBox','notaExtra'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
+    const actual = JSON.stringify({
+      pedido,
+      cliente: document.getElementById('cliente').value.trim(),
+      movil: document.getElementById('movil').value.trim(),
+      hotel: document.getElementById('hotel').value.trim(),
+      habitacion: document.getElementById('habitacion').value.trim(),
+      pago: document.getElementById('pago').value,
+      direccion: document.getElementById('direccion').value.trim(),
+      cp: document.getElementById('cp').value.trim(),
+      notaExtra: document.getElementById('notaExtra') ? document.getElementById('notaExtra').value.trim() : ''
     });
-    document.getElementById('pago').value = '';
-    document.getElementById('domToggle').checked = true;
-    document.getElementById('cpAlerta').style.display = 'none';
-    ['nf_pedido','nf_cliente','nf_movil','nf_hotel','nf_habitacion',
-     'nf_pago','nf_direccion','nf_cp','nf_notaExtra'].forEach(k => localStorage.removeItem(k));
-    renderOrder();
+    if (actual === snapshotGeneracion) {
+      pedido = [];
+      pendientesAmbiguos = [];
+      ['cliente','movil','hotel','habitacion','direccion','cp','pasteBox','notaExtra'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('pago').value = '';
+      document.getElementById('domToggle').checked = true;
+      document.getElementById('cpAlerta').style.display = 'none';
+      nfLimpiarBorrador();
+      renderOrder(); renderProducts(); renderEmpleados();
+    }
+    _generandoTirilla = false;
+    if (btnGenerar) btnGenerar.disabled = false;
   }, 1200);
 }
 
@@ -2314,6 +2391,14 @@ function nfAvisoClientes(mensaje) {
 }
 
 let _editandoClienteId = null;
+let _guardandoCliente = false;
+let _eliminandoCliente = false;
+async function nfFetchCliente(url, opciones = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try { return await fetch(url, { ...opciones, signal: ctrl.signal }); }
+  finally { clearTimeout(timer); }
+}
 
 function editarClienteFrecuente(id) {
   const c = _clientesCache.find(x => x.id === id);
@@ -2347,6 +2432,7 @@ function editarClienteFrecuente(id) {
 }
 
 async function guardarNuevoClienteFrecuente() {
+  if (_guardandoCliente) return;
   const nombre      = document.getElementById('cfNombre').value.trim();
   const movil       = document.getElementById('cfMovil').value.trim();
   const hotel       = document.getElementById('cfHotel').value.trim();
@@ -2360,13 +2446,16 @@ async function guardarNuevoClienteFrecuente() {
     return;
   }
 
+  _guardandoCliente = true;
+  const btnGuardar = document.getElementById('btnGuardarCliente');
+  if (btnGuardar) btnGuardar.disabled = true;
   try {
     const datos = { nombre, movil, hotel, habitacion, cp, direccion };
     let res;
 
     if (_editandoClienteId) {
       // ACTUALIZAR cliente existente
-      res = await fetch(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${_editandoClienteId}`, {
+      res = await nfFetchCliente(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${_editandoClienteId}`, {
         method: 'PATCH',
         headers: {
           'apikey': SUPABASE_KEY,
@@ -2378,7 +2467,7 @@ async function guardarNuevoClienteFrecuente() {
       });
     } else {
       // CREAR cliente nuevo
-      res = await fetch(`${SUPABASE_URL}/rest/v1/clientes`, {
+      res = await nfFetchCliente(`${SUPABASE_URL}/rest/v1/clientes`, {
         method: 'POST',
         headers: {
           'apikey': SUPABASE_KEY,
@@ -2422,6 +2511,9 @@ async function guardarNuevoClienteFrecuente() {
   } catch(e) {
     alert('⚠️ Error al guardar el cliente. Verifica tu conexión a internet.');
     console.error(e);
+  } finally {
+    _guardandoCliente = false;
+    if (btnGuardar) btnGuardar.disabled = false;
   }
 }
 
@@ -2458,12 +2550,12 @@ async function renderListaClientes() {
     const nombreShow = c.nombre || (c.hotel ? '🏨 ' + c.hotel : '(Sin nombre)');
     return `
       <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1.5px solid #FCD34D;border-radius:8px;margin-bottom:8px;background:#FFFBEB;">
-        <div style="flex:1;cursor:pointer;" onclick="seleccionarClienteFrecuente(${c.id})">
-          <div style="font-weight:800;color:#92400E;font-size:14px;">${nombreShow}</div>
-          <div style="font-size:11px;color:#A16207;margin-top:2px;">${detalle}</div>
+        <div style="flex:1;cursor:pointer;" onclick="seleccionarClienteFrecuente(${Number(c.id)||0})">
+          <div style="font-weight:800;color:#92400E;font-size:14px;">${nfEsc(nombreShow)}</div>
+          <div style="font-size:11px;color:#A16207;margin-top:2px;">${nfEsc(detalle)}</div>
         </div>
-        <button type="button" onclick="editarClienteFrecuente(${c.id})" style="background:#DBEAFE;color:#1D4ED8;border:1.5px solid #93C5FD;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;flex-shrink:0;">✏️</button>
-        <button type="button" onclick="eliminarClienteFrecuente(${c.id})" style="background:#FEE2E2;color:#DC2626;border:1.5px solid #FCA5A5;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;flex-shrink:0;">🗑️</button>
+        <button type="button" onclick="editarClienteFrecuente(${Number(c.id)||0})" style="background:#DBEAFE;color:#1D4ED8;border:1.5px solid #93C5FD;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;flex-shrink:0;">✏️</button>
+        <button type="button" onclick="eliminarClienteFrecuente(${Number(c.id)||0})" style="background:#FEE2E2;color:#DC2626;border:1.5px solid #FCA5A5;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;flex-shrink:0;">🗑️</button>
       </div>`;
   }).join('');
   return true;
@@ -2479,17 +2571,20 @@ function seleccionarClienteFrecuente(id) {
   document.getElementById('direccion').value   = c.direccion || '';
   document.getElementById('cp').value          = c.cp || '';
   if (c.cp && typeof checkCP === 'function') checkCP(c.cp);
+  nfGuardarBorrador();
   if (typeof sonidoAgregarProducto === 'function') sonidoAgregarProducto();
   const sec = document.getElementById('cliente');
   if (sec) sec.scrollIntoView({behavior:'smooth', block:'center'});
 }
 
 async function eliminarClienteFrecuente(id) {
+  if (_eliminandoCliente) return;
   const c = _clientesCache.find(x => x.id === id);
   const nombre = c ? (c.nombre || 'este cliente') : 'este cliente';
   if (!confirm('¿Eliminar a ' + nombre + '?')) return;
+  _eliminandoCliente = true;
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${id}`, {
+    const res = await nfFetchCliente(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${id}`, {
       method: 'DELETE',
       headers: {
         'apikey': SUPABASE_KEY,
@@ -2504,6 +2599,8 @@ async function eliminarClienteFrecuente(id) {
   } catch(e) {
     alert('⚠️ Error al eliminar el cliente');
     console.error(e);
+  } finally {
+    _eliminandoCliente = false;
   }
 }
 
@@ -2519,6 +2616,9 @@ function toggleCrearCliente() {
   // Si se abre manualmente (no por editar), resetear a modo "crear"
   if (!visible) {
     _editandoClienteId = null;
+    ['cfNombre','cfMovil','cfHotel','cfHabitacion','cfCp','cfDireccion'].forEach(id => {
+      const el=document.getElementById(id); if(el) el.value='';
+    });
     const btn = document.getElementById('btnGuardarCliente');
     if (btn) btn.textContent = '💾 GUARDAR CLIENTE';
   }
@@ -2533,57 +2633,6 @@ function toggleClientesGuardados() {
   // Cargar la lista al abrir
   if (!visible) renderListaClientes();
   if (arrow) arrow.textContent = visible ? '▼' : '▲';
-}
-
-// Guardar cliente actual automáticamente al generar tirilla
-async function guardarClienteActualComoFrecuente() {
-  const nombre = document.getElementById('cliente').value.trim();
-  if (!nombre) return;
-  const movil      = document.getElementById('movil').value.trim();
-  const hotel      = document.getElementById('hotel').value.trim();
-  const habitacion = document.getElementById('habitacion').value.trim();
-  const direccion  = document.getElementById('direccion').value.trim();
-  const cp         = document.getElementById('cp').value.trim();
-
-  try {
-    // Verificar si ya existe (por nombre + móvil)
-    const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/clientes?nombre=eq.${encodeURIComponent(nombre)}&movil=eq.${encodeURIComponent(movil)}&select=id`, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-    });
-    if (!checkRes.ok) throw new Error('Error comprobando el cliente');
-    const existentes = await checkRes.json();
-    if (!Array.isArray(existentes)) throw new Error('Respuesta no válida de Supabase');
-
-    let res;
-    if (existentes.length > 0) {
-      // Actualizar
-      res = await fetch(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${existentes[0].id}`, {
-        method: 'PATCH',
-        headers: {
-          'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json', 'Prefer': 'return=representation'
-        },
-        body: JSON.stringify({ hotel, habitacion, direccion, cp })
-      });
-    } else {
-      // Crear nuevo
-      res = await fetch(`${SUPABASE_URL}/rest/v1/clientes`, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json', 'Prefer': 'return=representation'
-        },
-        body: JSON.stringify({ nombre, movil, hotel, habitacion, direccion, cp })
-      });
-    }
-    if (!res.ok) throw new Error('Error guardando el cliente');
-    const guardados = await res.json().catch(() => []);
-    if (!Array.isArray(guardados) || guardados.length === 0) throw new Error('Supabase no confirmó el guardado');
-    await renderListaClientes();
-  } catch(e) {
-    console.error('Error guardando cliente automático:', e);
-    nfAvisoClientes('⚠️ La tirilla se generó, pero el cliente no se pudo guardar en Clientes Guardados.');
-  }
 }
 
 // Cargar contador y lista al abrir NexFood, aunque la sección esté cerrada
