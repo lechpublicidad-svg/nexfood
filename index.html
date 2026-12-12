@@ -727,8 +727,13 @@ body::after  { content:none !important; }
       </div>
       <div id="orderItems"><div class="empty-cart"><div class="icon">🛒</div><p>Agrega productos desde la carta</p></div></div>
       <div class="domicilio-row">
-        <span>Domicilio €3.99</span>
-        <label class="toggle"><input type="checkbox" id="domToggle" checked><span class="slider"></span></label>
+        <span>Domicilio</span>
+        <select id="domPrecio" aria-label="Precio de domicilio" style="width:118px;padding:8px 10px;border:2px solid #B91C1C;border-radius:9px;background:#FFFBEB;color:#7F1D1D;font-weight:900;text-align:center;">
+          <option value="3.99" selected>3,99 €</option>
+          <option value="4.99">4,99 €</option>
+          <option value="5.99">5,99 €</option>
+          <option value="6.55">6,55 €</option>
+        </select>
       </div>
       <div class="totals">
         <div class="total-row"><span>Sub-total</span><span id="subtotalVal">€0.00</span></div>
@@ -1009,9 +1014,13 @@ let pendientesAmbiguos = []; // productos del cliente sin resolver
 let _generandoTirilla = false;
 const NF_BORRADOR_MS = 4 * 60 * 60 * 1000;
 const NF_CAMPOS_BORRADOR = ['cliente','movil','hotel','habitacion','pago','direccion','cp','ciudad','notaExtra','pasteBox'];
+function nfPrecioDomicilio() {
+  const v = parseFloat(document.getElementById('domPrecio')?.value);
+  return [3.99,4.99,5.99,6.55].includes(v) ? v : 3.99;
+}
 function nfGuardarBorrador() {
   try {
-    const datos = { ts: Date.now(), pedido, pendientesAmbiguos, dom: document.getElementById('domToggle')?.checked !== false, campos:{} };
+    const datos = { ts: Date.now(), pedido, pendientesAmbiguos, domPrecio: nfPrecioDomicilio(), campos:{} };
     NF_CAMPOS_BORRADOR.forEach(id => { const el=document.getElementById(id); if(el) datos.campos[id]=el.value; });
     localStorage.setItem('nf_borrador', JSON.stringify(datos));
   } catch(e) {}
@@ -1031,7 +1040,7 @@ function nfRestaurarBorrador() {
     if (Array.isArray(d.pedido)) pedido = d.pedido.filter(i => i && i.nombre && Number.isFinite(+i.precio) && Number.isFinite(+i.qty));
     if (Array.isArray(d.pendientesAmbiguos)) pendientesAmbiguos = d.pendientesAmbiguos;
     NF_CAMPOS_BORRADOR.forEach(id => { const el=document.getElementById(id); if(el && d.campos && d.campos[id] != null) el.value=d.campos[id]; });
-    const dom=document.getElementById('domToggle'); if(dom) dom.checked = d.dom !== false;
+    const dom=document.getElementById('domPrecio'); if(dom) dom.value = String([3.99,4.99,5.99,6.55].includes(+d.domPrecio) ? +d.domPrecio : 3.99);
     if (document.getElementById('cp')?.value && typeof checkCP==='function') checkCP(document.getElementById('cp').value);
     return true;
   } catch(e) { return false; }
@@ -1300,7 +1309,7 @@ function init() {
   nfPosicionarGrid();
 
   document.getElementById('searchInput').addEventListener('input', nfAlBuscar);
-  document.getElementById('domToggle').addEventListener('change', updateTotals);
+  document.getElementById('domPrecio').addEventListener('change', updateTotals);
   const ticketInput = document.getElementById('ticketNum');
   ticketInput.addEventListener('input', () => {
     ticketInput.value = ticketInput.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5);
@@ -1325,7 +1334,7 @@ function init() {
     const el = document.getElementById(id);
     if (el) ['input','change'].forEach(ev => el.addEventListener(ev, nfGuardarBorrador));
   });
-  document.getElementById('domToggle')?.addEventListener('change', nfGuardarBorrador);
+  document.getElementById('domPrecio')?.addEventListener('change', nfGuardarBorrador);
   setInterval(() => {
     try {
       const d=JSON.parse(localStorage.getItem('nf_borrador')||'null');
@@ -1685,7 +1694,7 @@ function removeItem(idx) { pedido.splice(idx,1); renderOrder(); renderProducts()
 
 function updateTotals() {
   const sub = pedido.reduce((s,i)=>s+i.precio*i.qty,0);
-  const dom = document.getElementById('domToggle').checked ? 3.99 : 0;
+  const dom = nfPrecioDomicilio();
   document.getElementById('subtotalVal').textContent='€'+sub.toFixed(2);
   document.getElementById('domVal').textContent='€'+dom.toFixed(2);
   document.getElementById('totalVal').textContent='€'+(sub+dom).toFixed(2);
@@ -1700,7 +1709,7 @@ function resetPedido() {
   document.getElementById('ciudad').value='Madrid';
   document.getElementById('pago').value='';
   document.getElementById('manualQty').value='1';
-  document.getElementById('domToggle').checked=true;
+  document.getElementById('domPrecio').value='3.99';
   document.getElementById('cpAlerta').style.display='none';
   // Limpiar localStorage
   nfLimpiarBorrador();
@@ -1719,7 +1728,8 @@ async function generarTirilla() {
   const direccion = document.getElementById('direccion').value.trim();
   const cp        = document.getElementById('cp').value.trim();
   let ticket      = nfNormalizarTicket(document.getElementById('ticketNum').value);
-  const conDom    = document.getElementById('domToggle').checked;
+  const domPrecio = nfPrecioDomicilio();
+  const conDom    = true;
   const notaExtra = document.getElementById('notaExtra') ? document.getElementById('notaExtra').value.trim() : '';
 
   if (pendientesAmbiguos.length > 0) {
@@ -1758,7 +1768,7 @@ async function generarTirilla() {
   const M = 11.34;  // 4mm margen
 
   const sub   = pedido.reduce((s,i) => s + i.precio * i.qty, 0);
-  const dom   = conDom ? 3.99 : 0;
+  const dom   = domPrecio;
   const total = sub + dom;
 
   // Hora Madrid UTC+2 — usando Intl para obtener hora local correcta
@@ -1961,7 +1971,7 @@ async function generarTirilla() {
   nfGuardarTirilla({
     ticket, cliente, movil, hotel, habitacion, pago, direccion, cp,
     ciudad: (document.getElementById('ciudad') || {}).value || 'Madrid',
-    nota: notaExtra, conDom, total, fecha, hora,
+    nota: notaExtra, conDom, domPrecio, total, fecha, hora,
     pedido: JSON.parse(JSON.stringify(pedido))
   });
   if (_editTicket !== null) nfSalirEdicion();
@@ -1998,7 +2008,7 @@ async function generarTirilla() {
         if (el) el.value = '';
       });
       document.getElementById('pago').value = '';
-      document.getElementById('domToggle').checked = true;
+      document.getElementById('domPrecio').value = '3.99';
       document.getElementById('cpAlerta').style.display = 'none';
       nfLimpiarBorrador();
       renderOrder(); renderProducts(); renderEmpleados();
@@ -2114,7 +2124,7 @@ function nfCargarTirilla(i) {
   set('habitacion', s.habitacion); set('direccion', s.direccion); set('cp', s.cp);
   set('ciudad', s.ciudad || 'Madrid'); set('notaExtra', s.nota); set('pago', s.pago);
   set('ticketNum', s.ticket);
-  document.getElementById('domToggle').checked = !!s.conDom;
+  document.getElementById('domPrecio').value = String([3.99,4.99,5.99,6.55].includes(+s.domPrecio) ? +s.domPrecio : 3.99);
   pedido = JSON.parse(JSON.stringify(s.pedido || []));
   pendientesAmbiguos = [];
   if (typeof checkCP === 'function' && s.cp) checkCP(s.cp);
