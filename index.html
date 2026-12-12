@@ -136,8 +136,8 @@ input:checked+.slider:before { transform:translateX(20px); }
 .empty-cart .icon { font-size:32px; margin-bottom:8px; opacity:.5; }
 
 /* TICKET NUM */
-.ticket-num-input { display:flex; align-items:center; gap:10px; padding:9px 14px; border-bottom:1px solid var(--border); background:var(--surf2); font-size:12px; color:var(--muted); font-weight:600; }
-.ticket-num-input input { width:90px; padding:5px 9px; font-size:13px; font-weight:700; }
+.ticket-num-input { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-bottom:2px solid #F59E0B; background:linear-gradient(90deg,#FFFBEB,#FEF2F2); font-size:13px; color:#7F1D1D; font-weight:900; letter-spacing:.6px; text-transform:uppercase; }
+.ticket-num-input input { width:118px; padding:8px 10px; border:2px solid #B91C1C; border-radius:9px; background:#fff; color:#7F1D1D; font-size:18px; font-weight:900; letter-spacing:2px; text-align:center; text-transform:uppercase; }
 
 /* CP ALERTA */
 #cpAlerta { display:none; background:var(--red); color:#fff; padding:8px 12px; border-radius:6px; margin-top:6px; font-size:12px; font-weight:700; }
@@ -580,7 +580,7 @@ body::after  { content:none !important; }
   <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:2px;">
     <h1>NEXFOOD</h1>
   </div>
-  <div class="ticket-badge" id="headerTicket" style="display:none;">TICKET #8625</div>
+  <div class="ticket-badge" id="headerTicket">TICKET #8625A</div>
 </header>
 
 <div class="container">
@@ -718,7 +718,7 @@ body::after  { content:none !important; }
       <div class="section-title rojo">🧾 PEDIDO</div>
       <div class="ticket-num-input">
         <span>Nº Ticket:</span>
-        <input type="number" id="ticketNum" value="8625">
+        <input type="text" id="ticketNum" value="8625A" maxlength="5" pattern="[0-9]{4}[A-Za-z]" inputmode="text" autocomplete="off" aria-label="Número de ticket">
       </div>
       <div id="orderItems"><div class="empty-cart"><div class="icon">🛒</div><p>Agrega productos desde la carta</p></div></div>
       <div class="domicilio-row">
@@ -1146,6 +1146,35 @@ function sonidoGenerarTirilla() {
 // ────────────────────────────────────────────────────────────
 
 
+function nfNormalizarTicket(valor) {
+  const v = String(valor == null ? '' : valor).trim().toUpperCase();
+  let m = v.match(/^(\d{1,4})([A-Z])$/);
+  if (m) return m[1].padStart(4, '0') + m[2];
+  m = v.match(/^(\d+)$/);
+  if (m) {
+    const indice = parseInt(m[1], 10);
+    const letra = String.fromCharCode(65 + (Math.floor(indice / 10000) % 26));
+    return String(indice % 10000).padStart(4, '0') + letra;
+  }
+  return '2345A';
+}
+function nfSiguienteTicket(valor) {
+  const actual = nfNormalizarTicket(valor);
+  let numero = parseInt(actual.slice(0, 4), 10) + 1;
+  let letra = actual.charCodeAt(4);
+  if (numero > 9999) { numero = 0; letra = letra >= 90 ? 65 : letra + 1; }
+  return String(numero).padStart(4, '0') + String.fromCharCode(letra);
+}
+function nfMostrarTicket(valor) {
+  const ticket = nfNormalizarTicket(valor);
+  const input = document.getElementById('ticketNum');
+  const badge = document.getElementById('headerTicket');
+  if (input) input.value = ticket;
+  if (badge) { badge.textContent = 'TICKET #' + ticket; badge.style.display = ''; }
+  try { localStorage.setItem('nf_ticketNum', ticket); } catch(e) {}
+  return ticket;
+}
+
 function init() {
   catActiva = '';
   const catsRaw = [...new Set(catalogo.map(p => p.cat))];
@@ -1217,9 +1246,12 @@ function init() {
 
   document.getElementById('searchInput').addEventListener('input', nfAlBuscar);
   document.getElementById('domToggle').addEventListener('change', updateTotals);
-  document.getElementById('ticketNum').addEventListener('input', () => {
-    document.getElementById('headerTicket').textContent = 'TICKET #' + document.getElementById('ticketNum').value;
+  const ticketInput = document.getElementById('ticketNum');
+  ticketInput.addEventListener('input', () => {
+    ticketInput.value = ticketInput.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 5);
+    document.getElementById('headerTicket').textContent = 'TICKET #' + ticketInput.value;
   });
+  ticketInput.addEventListener('change', () => nfMostrarTicket(ticketInput.value));
   renderProducts();
   renderEmpleados();
   updateTotals();
@@ -1232,6 +1264,7 @@ function init() {
     const el  = document.getElementById(id);
     if (val !== null && el) el.value = val;
   });
+  nfMostrarTicket(document.getElementById('ticketNum').value);
   try {
     const nfP = localStorage.getItem('nf_pedido');
     if (nfP) { const p=JSON.parse(nfP); if(Array.isArray(p)&&p.length){pedido=p;renderOrder();} }
@@ -1610,7 +1643,7 @@ function generarTirilla() {
   const pago      = document.getElementById('pago').value;
   const direccion = document.getElementById('direccion').value.trim();
   const cp        = document.getElementById('cp').value.trim();
-  const ticket    = document.getElementById('ticketNum').value;
+  const ticket    = nfMostrarTicket(document.getElementById('ticketNum').value);
   const conDom    = document.getElementById('domToggle').checked;
   const notaExtra = document.getElementById('notaExtra') ? document.getElementById('notaExtra').value.trim() : '';
 
@@ -1836,14 +1869,12 @@ function generarTirilla() {
     nota: notaExtra, conDom, total, fecha, hora,
     pedido: JSON.parse(JSON.stringify(pedido))
   });
-  let next = parseInt(ticket) + 1;
+  let next = nfSiguienteTicket(ticket);
   if (_editTicket !== null) {
-    if (_ticketSiguiente !== null && !isNaN(_ticketSiguiente)) next = _ticketSiguiente;
+    if (_ticketSiguiente !== null) next = nfNormalizarTicket(_ticketSiguiente);
     nfSalirEdicion();
   }
-  document.getElementById('ticketNum').value = next;
-  document.getElementById('headerTicket').textContent = 'TICKET #' + next;
-  localStorage.setItem('nf_ticketNum', next);
+  nfMostrarTicket(next);
 
   sonidoGenerarTirilla();
   doc.save(`TIRILLA_${cliente.replace(/ /g,'_')}_${ticket}.pdf`);
@@ -1907,11 +1938,7 @@ function nfCancelarEdicion() {
   if (_editTicket === null) return;
   const sig = _ticketSiguiente;
   nfSalirEdicion();
-  if (sig !== null && !isNaN(sig)) {
-    document.getElementById('ticketNum').value = sig;
-    document.getElementById('headerTicket').textContent = 'TICKET #' + sig;
-    try { localStorage.setItem('nf_ticketNum', sig); } catch(e) {}
-  }
+  if (sig !== null) nfMostrarTicket(sig);
 }
 
 function nfRenderUltimas() {
@@ -1959,7 +1986,7 @@ function nfCargarTirilla(i) {
   if (hayDatos && _editTicket === null && !confirm('Hay un pedido en curso. ¿Reemplazarlo por la tirilla #' + s.ticket + '?')) return;
   if (hayDatos && _editTicket !== null && String(_editTicket) !== String(s.ticket) && !confirm('Estás corrigiendo la tirilla #' + _editTicket + '. ¿Cambiar a la #' + s.ticket + '?')) return;
 
-  if (_editTicket === null) _ticketSiguiente = parseInt(document.getElementById('ticketNum').value);
+  if (_editTicket === null) _ticketSiguiente = nfNormalizarTicket(document.getElementById('ticketNum').value);
   _editTicket = s.ticket;
   nfGuardarEstadoEdicion();
 
