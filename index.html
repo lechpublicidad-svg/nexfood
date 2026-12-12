@@ -365,6 +365,12 @@ header span {
 .sin-resultados .sr-btn { display:block; width:100%; margin-top:10px; padding:11px; border:none; border-radius:10px; background:linear-gradient(135deg,#4C1D95,#7C3AED); color:#fff; font-weight:800; font-size:13px; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { .cat-master.abierto .cat-row-chev { animation:none; } }
 
+/* ═══ EMPLEADOS — sección independiente ═══ */
+.empleados-count { min-width:26px; padding:2px 9px; border-radius:20px; background:rgba(255,255,255,.22); color:#fff; font-size:11px; font-weight:800; text-align:center; letter-spacing:0; font-family:'DM Sans',sans-serif; }
+#empleadosGrid { max-height:none; overflow:visible; padding:0; }
+.empleados-otro { margin-top:16px; padding-top:16px; border-top:2px dashed #A7F3D0; }
+.empleados-otro-titulo { font-family:'Bebas Neue'; font-size:16px; letter-spacing:2px; color:#065F46; margin-bottom:6px; }
+
 /* ═══ ÚLTIMAS 3 TIRILLAS ═══ */
 .ut-box { margin-top:16px; padding-top:14px; border-top:2px dashed var(--border); }
 .ut-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; font-size:12px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--red); }
@@ -580,22 +586,6 @@ body::after  { content:none !important; }
       <div id="gridHolder" style="display:none;"><div class="products-grid" id="productsGrid"></div></div>
     </div>
 
-    <!-- OTRO PRODUCTO EMPLEADO -->
-    <div class="section sec-emp" id="secEmpleado" style="display:none;">
-      <div class="section-title" style="background:linear-gradient(135deg,#065F46,#059669);letter-spacing:1.5px;">
-        👷 OTRO PRODUCTO EMPLEADO
-      </div>
-      <div class="section-body">
-        <p style="font-size:12px;color:#64748B;margin-bottom:12px;">Registra cualquier consumo interno, producto especial o fuera de carta.</p>
-        <div class="manual-grid">
-          <div class="form-group"><label>Nombre del Producto</label><input type="text" id="empNombre" placeholder="Ej: Menú especial chef"></div>
-          <div class="form-group"><label>Precio €</label><input type="number" id="empPrecio" placeholder="0.00" step="0.01" min="0"></div>
-          <div class="form-group"><label>Cant.</label><input type="number" id="empQty" value="1" min="1"></div>
-        </div>
-        <button class="btn-emp" onclick="agregarEmpleado()">👷 AGREGAR PRODUCTO EMPLEADO</button>
-      </div>
-    </div>
-
     <!-- PRODUCTO MANUAL -->
     <div class="section sec-morado" id="secManual">
       <div class="section-title" style="background:linear-gradient(135deg,#4C1D95,#7C3AED);cursor:pointer;" onclick="nfToggleManual()">
@@ -609,6 +599,28 @@ body::after  { content:none !important; }
           <div class="form-group"><label>Cant.</label><input type="number" id="manualQty" value="1" min="1"></div>
         </div>
         <button class="btn-manual" onclick="agregarManual()">➕ AGREGAR AL PEDIDO</button>
+      </div>
+    </div>
+
+    <!-- EMPLEADOS — sección independiente -->
+    <div class="section sec-emp" id="secEmpleados">
+      <div class="section-title" style="background:linear-gradient(135deg,#065F46,#059669);letter-spacing:1.5px;cursor:pointer;" onclick="nfToggleEmpleados()" role="button" aria-expanded="false" id="empleadosTitle">
+        <span style="flex:1;">👷 EMPLEADOS</span>
+        <span class="empleados-count" id="empleadosCount">10</span>
+        <span id="empleadosArrow">▼</span>
+      </div>
+      <div class="section-body" id="empleadosBody" style="display:none;">
+        <div class="products-grid" id="empleadosGrid"></div>
+        <div class="empleados-otro">
+          <div class="empleados-otro-titulo">👷 OTRO PRODUCTO EMPLEADO</div>
+          <p style="font-size:12px;color:#64748B;margin-bottom:12px;">Registra cualquier consumo interno, producto especial o fuera de carta.</p>
+          <div class="manual-grid">
+            <div class="form-group"><label>Nombre del Producto</label><input type="text" id="empNombre" placeholder="Ej: Menú especial chef"></div>
+            <div class="form-group"><label>Precio €</label><input type="number" id="empPrecio" placeholder="0.00" step="0.01" min="0"></div>
+            <div class="form-group"><label>Cant.</label><input type="number" id="empQty" value="1" min="1"></div>
+          </div>
+          <button class="btn-emp" onclick="agregarEmpleado()">👷 AGREGAR PRODUCTO EMPLEADO</button>
+        </div>
       </div>
     </div>
 
@@ -1100,11 +1112,10 @@ function init() {
     { titulo:'🍟 Entrantes y acompañantes', color:'#F97316', cats:['ENTRANTES','ENSALADAS','GUARNICION','EXTRAS'] },
     { titulo:'🥤 Bebidas',                  color:'#0284C7', cats:['REFRESCOS'] },
     { titulo:'🍺 Alcohol',                  color:'#7C3AED', cats:['CERVEZA','VINOS','CAVA','LICORES'] },
-    { titulo:'🛒 Otros',                    color:'#64748B', cats:['POSTRES','CIGARRILLOS','PACKS','ESPECIAL'] },
-    { titulo:'👷 Empleados',                color:'#16A34A', cats:['EMPLEADOS'] }
+    { titulo:'🛒 Otros',                    color:'#64748B', cats:['POSTRES','CIGARRILLOS','PACKS','ESPECIAL'] }
   ];
   // Categorías nuevas que no estén en ningún grupo van a "Otros" (nunca desaparecen)
-  const conocidas = new Set();
+  const conocidas = new Set(['EMPLEADOS']);
   GRUPOS.forEach(g => g.cats.forEach(c => conocidas.add(c)));
   GRUPOS[4].cats.push(...catsRaw.filter(c => !conocidas.has(c)));
 
@@ -1144,6 +1155,7 @@ function init() {
     document.getElementById('headerTicket').textContent = 'TICKET #' + document.getElementById('ticketNum').value;
   });
   renderProducts();
+  renderEmpleados();
   updateTotals();
 
   // ── PERSISTENCIA localStorage ──────────────────────────
@@ -1213,6 +1225,50 @@ function renderProducts() {
   });
 }
 
+function renderEmpleados() {
+  const grid = document.getElementById('empleadosGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  catalogo.filter(p => p.cat === 'EMPLEADOS').forEach(p => {
+    const ex = pedido.find(i => i.nombre===p.nombre);
+    const qty = ex ? ex.qty : 0;
+    const card = document.createElement('div');
+    card.className = 'product-card' + (qty>0 ? ' in-cart' : '');
+    const nameEl = document.createElement('span');
+    nameEl.className = 'pname'; nameEl.textContent = p.nombre;
+    const bottom = document.createElement('div'); bottom.className = 'card-bottom';
+    const priceEl = document.createElement('span');
+    priceEl.className = 'pprice'; priceEl.textContent = '€' + p.precio.toFixed(2);
+    const ctrl = document.createElement('div');
+    ctrl.className = 'card-qty-controls'; ctrl.onclick = e => e.stopPropagation();
+    if (qty > 0) {
+      const mn = document.createElement('button');
+      mn.className = 'card-qty-btn'; mn.textContent = '−';
+      mn.onclick = () => changeCardQty(p.nombre, -1, p.precio);
+      const qn = document.createElement('span');
+      qn.className = 'card-qty-num'; qn.textContent = qty;
+      ctrl.appendChild(mn); ctrl.appendChild(qn);
+    }
+    const ad = document.createElement('button');
+    ad.className = 'card-qty-btn add-btn'; ad.textContent = '+';
+    ad.onclick = () => changeCardQty(p.nombre, 1, p.precio);
+    ctrl.appendChild(ad); bottom.appendChild(priceEl); bottom.appendChild(ctrl);
+    card.appendChild(nameEl); card.appendChild(bottom); grid.appendChild(card);
+  });
+}
+
+function nfToggleEmpleados() {
+  const body = document.getElementById('empleadosBody');
+  const arrow = document.getElementById('empleadosArrow');
+  const title = document.getElementById('empleadosTitle');
+  if (!body) return;
+  const abrir = body.style.display === 'none';
+  body.style.display = abrir ? 'block' : 'none';
+  if (arrow) arrow.textContent = abrir ? '▲' : '▼';
+  if (title) title.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  if (abrir) renderEmpleados();
+}
+
 function changeCardQty(nombre, delta, precio) {
   const ex = pedido.find(i => i.nombre===nombre);
   if (ex) {
@@ -1223,7 +1279,7 @@ function changeCardQty(nombre, delta, precio) {
     pedido.push({nombre, precio, qty:1, manual:false, cat: prodCat ? prodCat.cat : ''});
   }
   if (delta > 0) sonidoAgregarProducto();
-  renderProducts(); renderOrder();
+  renderProducts(); renderEmpleados(); renderOrder();
 }
 
 // ── AGREGAR MANUAL ──
@@ -1887,10 +1943,7 @@ function nfCerrarCategorias() {
 }
 
 function nfSeccionesEmpleado(activo) {
-  const secEmp = document.getElementById('secEmpleado');
-  const secManual = document.getElementById('secManual');
-  if (secEmp) secEmp.style.display = activo ? 'block' : 'none';
-  if (secManual) secManual.style.display = activo ? 'none' : 'block';
+  // EMPLEADOS ya está en su sección independiente.
 }
 
 // Mueve la grilla de productos al lugar correcto: resultados de búsqueda, categoría abierta o guardada oculta
