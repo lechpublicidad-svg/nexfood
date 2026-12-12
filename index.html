@@ -614,29 +614,6 @@ body::after  { content:none !important; }
         <span id="cgArrow">▼</span>
       </div>
       <div class="section-body" id="clientesGuardadosBody" style="display:none;">
-        <div id="clientesLogin" style="background:#FFFBEB;border:2px solid #FCD34D;border-radius:10px;padding:14px;margin-bottom:12px;">
-          <div style="font-weight:900;color:#92400E;text-align:center;margin-bottom:10px;">🔒 Acceso autorizado</div>
-          <div class="form-grid">
-            <div class="form-group full"><label for="cfLoginEmail">Correo</label><input type="email" id="cfLoginEmail" value="lechpublicidad@gmail.com" autocomplete="username"></div>
-            <div class="form-group full"><label for="cfLoginPassword">Contraseña</label><input type="password" id="cfLoginPassword" autocomplete="current-password" placeholder="Contraseña de Clientes Guardados"></div>
-          </div>
-          <button type="button" id="btnLoginClientes" onclick="iniciarSesionClientes()" style="width:100%;padding:12px;background:linear-gradient(135deg,#92400E,#D97706);color:#fff;border:none;border-radius:8px;font-weight:900;cursor:pointer;margin-top:10px;">ENTRAR</button>
-          <div id="cfLoginError" style="display:none;color:#B91C1C;font-weight:700;font-size:13px;text-align:center;margin-top:10px;"></div>
-        </div>
-        <div id="clientesNuevaPassword" style="display:none;background:#FFFBEB;border:2px solid #FCD34D;border-radius:10px;padding:14px;margin-bottom:12px;">
-          <div style="font-weight:900;color:#92400E;text-align:center;margin-bottom:10px;">🔐 Crea tu contraseña</div>
-          <div class="form-grid">
-            <div class="form-group full"><label for="cfNuevaPassword">Contraseña nueva</label><input type="password" id="cfNuevaPassword" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>
-            <div class="form-group full"><label for="cfNuevaPassword2">Repite la contraseña</label><input type="password" id="cfNuevaPassword2" autocomplete="new-password" placeholder="Repite la contraseña"></div>
-          </div>
-          <button type="button" id="btnNuevaPasswordClientes" onclick="guardarNuevaPasswordClientes()" style="width:100%;padding:12px;background:linear-gradient(135deg,#92400E,#D97706);color:#fff;border:none;border-radius:8px;font-weight:900;cursor:pointer;margin-top:10px;">GUARDAR CONTRASEÑA</button>
-          <div id="cfNuevaPasswordError" style="display:none;color:#B91C1C;font-weight:700;font-size:13px;text-align:center;margin-top:10px;"></div>
-        </div>
-        <div id="clientesSesion" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:#ECFDF5;border:1.5px solid #6EE7B7;border-radius:9px;padding:9px 11px;margin-bottom:12px;">
-          <span id="cfSesionEmail" style="font-size:12px;font-weight:800;color:#065F46;word-break:break-all;"></span>
-          <button type="button" onclick="cerrarSesionClientes()" style="background:#fff;color:#B91C1C;border:1.5px solid #FCA5A5;border-radius:7px;padding:6px 10px;font-weight:900;cursor:pointer;">Salir</button>
-        </div>
-        <div id="clientesPrivado" style="display:none;">
         <div id="listaClientesFrecuentes"></div>
         <div class="clientes-crear-wrap">
           <button type="button" class="btn-crear-cliente" id="btnCrearClienteToggle" onclick="toggleCrearCliente()" aria-expanded="false">➕ Crear cliente <span id="ccArrow">▼</span></button>
@@ -651,7 +628,6 @@ body::after  { content:none !important; }
       </div>
       <button type="button" id="btnGuardarCliente" onclick="guardarNuevoClienteFrecuente()" style="width:100%;padding:13px;background:linear-gradient(135deg,#92400E,#D97706);color:#fff;border:none;border-radius:8px;font-family:'Bebas Neue';font-size:17px;letter-spacing:2px;cursor:pointer;margin-top:12px;box-shadow:0 4px 14px rgba(217,119,6,.35);">💾 GUARDAR CLIENTE</button>
           </div>
-        </div>
         </div>
       </div>
     </div>
@@ -1239,7 +1215,7 @@ async function nfTicketRpc(nombre) {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
       method: 'POST',
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${_clientesSession.access_token}`, 'Content-Type': 'application/json' },
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
       body: '{}', signal: ctrl.signal
     });
     if (!res.ok) throw new Error('ticket rpc ' + res.status);
@@ -2394,144 +2370,15 @@ const SUPABASE_URL = 'https://ytdnhynunldasumzxckl.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_x1cOd7IcfLq-t-EggWeTRA_Uak6NlaJ';
 
 let _clientesCache = [];
-const NF_CLIENTES_EMAIL = 'lechpublicidad@gmail.com';
-let _clientesSession = null;
-try { _clientesSession = JSON.parse(sessionStorage.getItem('nf_clientes_session') || 'null'); } catch(e) { _clientesSession = null; }
-function nfGuardarSesionClientes(session) {
-  _clientesSession = session;
-  try {
-    if (session) sessionStorage.setItem('nf_clientes_session', JSON.stringify(session));
-    else sessionStorage.removeItem('nf_clientes_session');
-  } catch(e) {}
-  nfActualizarAccesoClientes();
-}
-function nfActualizarAccesoClientes() {
-  const dentro = !!(_clientesSession && _clientesSession.access_token);
-  const login = document.getElementById('clientesLogin');
-  const sesion = document.getElementById('clientesSesion');
-  const privado = document.getElementById('clientesPrivado');
-  const email = document.getElementById('cfSesionEmail');
-  const count = document.getElementById('cfCount');
-  if (login) login.style.display = dentro ? 'none' : 'block';
-  if (sesion) sesion.style.display = dentro ? 'flex' : 'none';
-  if (privado) privado.style.display = dentro ? 'block' : 'none';
-  if (email) email.textContent = dentro ? ('Sesión: ' + (_clientesSession.email || NF_CLIENTES_EMAIL)) : '';
-  if (!dentro && count) count.textContent = '🔒';
-}
-async function nfRefrescarSesionClientes() {
-  if (!_clientesSession || !_clientesSession.refresh_token) return false;
-  if (_clientesSession.expires_at && Date.now() < (_clientesSession.expires_at * 1000 - 60000)) return true;
-  try {
-    const res = await nfFetchCliente(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-      method:'POST',
-      headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({refresh_token:_clientesSession.refresh_token})
-    });
-    if (!res.ok) throw new Error('Sesión caducada');
-    const data = await res.json();
-    if (!data.access_token) throw new Error('Sesión no válida');
-    nfGuardarSesionClientes({access_token:data.access_token,refresh_token:data.refresh_token || _clientesSession.refresh_token,expires_at:data.expires_at,email:(data.user && data.user.email) || _clientesSession.email});
-    return true;
-  } catch(e) { nfGuardarSesionClientes(null); return false; }
-}
-async function iniciarSesionClientes() {
-  const email = (document.getElementById('cfLoginEmail')?.value || '').trim().toLowerCase();
-  const password = document.getElementById('cfLoginPassword')?.value || '';
-  const error = document.getElementById('cfLoginError');
-  const btn = document.getElementById('btnLoginClientes');
-  const mostrarError = (msg) => { if (error) { error.textContent = msg; error.style.display = 'block'; } };
-  if (error) error.style.display = 'none';
-  if (email !== NF_CLIENTES_EMAIL) { mostrarError('Este correo no está autorizado para Clientes Guardados.'); return; }
-  if (!password) { mostrarError('Escribe la contraseña.'); return; }
-  if (btn) btn.disabled = true;
-  try {
-    const res = await nfFetchCliente(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method:'POST',
-      headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({email,password})
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.access_token) throw new Error('Acceso no válido');
-    const passEl = document.getElementById('cfLoginPassword'); if (passEl) passEl.value = '';
-    nfGuardarSesionClientes({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at,email:(data.user && data.user.email) || email});
-    const ok = await renderListaClientes();
-    if (!ok) mostrarError('La sesión entró, pero no se pudieron cargar los clientes.');
-  } catch(e) { mostrarError('Correo o contraseña no válidos.'); }
-  finally { if (btn) btn.disabled = false; }
-}
-async function cerrarSesionClientes() {
-  const token = _clientesSession && _clientesSession.access_token;
-  nfGuardarSesionClientes(null);
-  _clientesCache = [];
-  const cont = document.getElementById('listaClientesFrecuentes'); if (cont) cont.innerHTML = '';
-  if (token) {
-    try { await nfFetchCliente(`${SUPABASE_URL}/auth/v1/logout`, {method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${token}`}}); } catch(e) {}
-  }
-}
-let _clientesRecoverySession = null;
-function nfDetectarRecuperacionClientes() {
-  if (!location.hash || location.hash.length < 2) return false;
-  const params = new URLSearchParams(location.hash.slice(1));
-  const type = params.get('type');
-  const access = params.get('access_token');
-  if (!access || !['recovery','invite','signup'].includes(type)) return false;
-  _clientesRecoverySession = {access_token:access,refresh_token:params.get('refresh_token'),expires_at:Number(params.get('expires_at')) || null,email:NF_CLIENTES_EMAIL};
-  history.replaceState(null, '', location.pathname + location.search);
-  const body = document.getElementById('clientesGuardadosBody');
-  const arrow = document.getElementById('cgArrow');
-  if (body) body.style.display = 'block';
-  if (arrow) arrow.textContent = '▲';
-  const panel = document.getElementById('clientesNuevaPassword');
-  const login = document.getElementById('clientesLogin');
-  const privado = document.getElementById('clientesPrivado');
-  if (panel) panel.style.display = 'block';
-  if (login) login.style.display = 'none';
-  if (privado) privado.style.display = 'none';
-  setTimeout(() => panel?.scrollIntoView({behavior:'smooth',block:'center'}), 100);
-  return true;
-}
-async function guardarNuevaPasswordClientes() {
-  const p1 = document.getElementById('cfNuevaPassword')?.value || '';
-  const p2 = document.getElementById('cfNuevaPassword2')?.value || '';
-  const error = document.getElementById('cfNuevaPasswordError');
-  const btn = document.getElementById('btnNuevaPasswordClientes');
-  const mostrarError = (msg) => { if (error) { error.textContent = msg; error.style.display = 'block'; } };
-  if (error) error.style.display = 'none';
-  if (!_clientesRecoverySession?.access_token) { mostrarError('El enlace ya no es válido. Pide uno nuevo.'); return; }
-  if (p1.length < 8) { mostrarError('La contraseña debe tener al menos 8 caracteres.'); return; }
-  if (p1 !== p2) { mostrarError('Las contraseñas no coinciden.'); return; }
-  if (btn) btn.disabled = true;
-  try {
-    const res = await nfFetchCliente(`${SUPABASE_URL}/auth/v1/user`, {
-      method:'PUT',
-      headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${_clientesRecoverySession.access_token}`,'Content-Type':'application/json'},
-      body:JSON.stringify({password:p1})
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error('No se pudo guardar');
-    document.getElementById('cfNuevaPassword').value = '';
-    document.getElementById('cfNuevaPassword2').value = '';
-    const panel = document.getElementById('clientesNuevaPassword'); if (panel) panel.style.display = 'none';
-    nfGuardarSesionClientes({access_token:_clientesRecoverySession.access_token,refresh_token:_clientesRecoverySession.refresh_token,expires_at:_clientesRecoverySession.expires_at,email:data.email || NF_CLIENTES_EMAIL});
-    _clientesRecoverySession = null;
-    await renderListaClientes();
-    alert('✅ Contraseña guardada. Ya estás dentro de Clientes Guardados.');
-  } catch(e) { mostrarError('No se pudo guardar la contraseña. El enlace puede haber caducado.'); }
-  finally { if (btn) btn.disabled = false; }
-}
-function nfHeadersClientes(extra = {}) {
-  return {'apikey':SUPABASE_KEY,'Authorization':`Bearer ${_clientesSession ? _clientesSession.access_token : ''}`,...extra};
-}
 
 async function fetchClientesFrecuentes() {
-  if (!(await nfRefrescarSesionClientes())) throw new Error('Sin sesión');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/clientes?select=*&order=created_at.desc`, {
       headers: {
         'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${_clientesSession.access_token}`
+        'Authorization': `Bearer ${SUPABASE_KEY}`
       },
       signal: ctrl.signal
     });
@@ -2596,7 +2443,6 @@ function editarClienteFrecuente(id) {
 
 async function guardarNuevoClienteFrecuente() {
   if (_guardandoCliente) return;
-  if (!(await nfRefrescarSesionClientes())) { alert('🔒 Inicia sesión para guardar clientes.'); return; }
   const nombre      = document.getElementById('cfNombre').value.trim();
   const movil       = document.getElementById('cfMovil').value.trim();
   const hotel       = document.getElementById('cfHotel').value.trim();
@@ -2623,7 +2469,7 @@ async function guardarNuevoClienteFrecuente() {
         method: 'PATCH',
         headers: {
           'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${_clientesSession.access_token}`,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
           'Content-Type': 'application/json',
           'Prefer': 'return=representation'
         },
@@ -2635,7 +2481,7 @@ async function guardarNuevoClienteFrecuente() {
         method: 'POST',
         headers: {
           'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${_clientesSession.access_token}`,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
           'Content-Type': 'application/json',
           'Prefer': 'return=representation'
         },
@@ -2686,8 +2532,6 @@ async function renderListaClientes() {
   const countEl = document.getElementById('cfCount');
   if (!cont) return;
 
-  nfActualizarAccesoClientes();
-  if (!_clientesSession || !_clientesSession.access_token) { cont.innerHTML = ''; if (countEl) countEl.textContent = '🔒'; return false; }
   cont.innerHTML = '<p style="text-align:center;color:#9CA3AF;font-size:13px;padding:16px;">Cargando clientes...</p>';
 
   let clientes;
@@ -2745,7 +2589,6 @@ function seleccionarClienteFrecuente(id) {
 
 async function eliminarClienteFrecuente(id) {
   if (_eliminandoCliente) return;
-  if (!(await nfRefrescarSesionClientes())) { alert('🔒 Inicia sesión para eliminar clientes.'); return; }
   const c = _clientesCache.find(x => x.id === id);
   const nombre = c ? (c.nombre || 'este cliente') : 'este cliente';
   if (!confirm('¿Eliminar a ' + nombre + '?')) return;
@@ -2755,7 +2598,7 @@ async function eliminarClienteFrecuente(id) {
       method: 'DELETE',
       headers: {
         'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${_clientesSession.access_token}`,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
         'Prefer': 'return=representation'
       }
     });
@@ -2802,10 +2645,7 @@ function toggleClientesGuardados() {
   if (arrow) arrow.textContent = visible ? '▼' : '▲';
 }
 
-// Si ya hay sesión en esta pestaña, cargar contador y lista al abrir NexFood.
-nfActualizarAccesoClientes();
-nfDetectarRecuperacionClientes();
-document.getElementById('cfLoginPassword')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') iniciarSesionClientes(); });
+// Cargar contador y lista al abrir NexFood, aunque la sección esté cerrada
 renderListaClientes();
 </script>
 </body>
