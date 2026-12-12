@@ -1137,7 +1137,6 @@ function init() {
     return wrap;
   }
 
-  tabsEl.appendChild(crearFila('TODO', '#34478A', true));
   GRUPOS.forEach(g => {
     const presentes = g.cats.filter(c => catsRaw.includes(c));
     if (!presentes.length) return;
