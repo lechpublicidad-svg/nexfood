@@ -365,6 +365,13 @@ header span {
 .sin-resultados .sr-btn { display:block; width:100%; margin-top:10px; padding:11px; border:none; border-radius:10px; background:linear-gradient(135deg,#4C1D95,#7C3AED); color:#fff; font-weight:800; font-size:13px; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { .cat-master.abierto .cat-row-chev { animation:none; } }
 
+/* ═══ CLIENTES GUARDADOS + CREAR CLIENTE ═══ */
+.clientes-crear-wrap { margin-top:14px; padding-top:14px; border-top:2px dashed #FCD34D; text-align:center; }
+.btn-crear-cliente { display:inline-flex; align-items:center; gap:8px; padding:9px 18px; background:#fff; color:#92400E; border:2px solid #D97706; border-radius:999px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:800; letter-spacing:.4px; cursor:pointer; box-shadow:0 2px 8px rgba(217,119,6,.18); transition:all .15s; }
+.btn-crear-cliente:hover { background:#FFFBEB; transform:translateY(-1px); }
+.crear-cliente-box { margin-top:14px; padding:14px; background:#FFFBEB; border:1.5px solid #FCD34D; border-radius:10px; text-align:left; }
+.clientes-error { text-align:center; color:#B91C1C; background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:8px; font-size:13px; font-weight:700; padding:14px; line-height:1.45; }
+
 /* ═══ EMPLEADOS — sección independiente ═══ */
 .empleados-count { min-width:26px; padding:2px 9px; border-radius:20px; background:rgba(255,255,255,.22); color:#fff; font-size:11px; font-weight:800; text-align:center; letter-spacing:0; font-family:'DM Sans',sans-serif; }
 #empleadosGrid { max-height:none; overflow:visible; padding:0; }
@@ -539,11 +546,25 @@ body::after  { content:none !important; }
     <!-- DATOS CLIENTE -->
     <div class="section" style="border:4px solid #D97706;box-shadow:0 0 0 1px rgba(217,119,6,.2),0 4px 16px rgba(217,119,6,.15);">
       <div class="section-title" style="background:linear-gradient(135deg,#92400E,#D97706);cursor:pointer;" onclick="toggleClientesGuardados()">
-        <span style="flex:1;">⭐ Clientes Guardados (<span id="cfCount">0</span>)</span>
+        <span style="flex:1;">⭐ Clientes Guardados (<span id="cfCount">—</span>)</span>
         <span id="cgArrow">▼</span>
       </div>
       <div class="section-body" id="clientesGuardadosBody" style="display:none;">
         <div id="listaClientesFrecuentes"></div>
+        <div class="clientes-crear-wrap">
+          <button type="button" class="btn-crear-cliente" id="btnCrearClienteToggle" onclick="toggleCrearCliente()" aria-expanded="false">➕ Crear cliente <span id="ccArrow">▼</span></button>
+          <div class="crear-cliente-box" id="crearClienteBody" style="display:none;">
+      <div class="form-grid">
+        <div class="form-group"><label>Nombre</label><input type="text" id="cfNombre" placeholder="Nombre del cliente"></div>
+        <div class="form-group"><label>Móvil</label><input type="text" id="cfMovil" placeholder="+34 600 000 000"></div>
+        <div class="form-group full"><label>Hotel / Hostal</label><input type="text" id="cfHotel" placeholder="Nombre del hotel (si aplica)"></div>
+        <div class="form-group"><label>Habitación</label><input type="text" id="cfHabitacion" placeholder="Ej: 204"></div>
+        <div class="form-group"><label>Código Postal</label><input type="text" id="cfCp" placeholder="28000"></div>
+        <div class="form-group full"><label>Dirección</label><input type="text" id="cfDireccion" placeholder="Calle, número, piso, puerta"></div>
+      </div>
+      <button type="button" id="btnGuardarCliente" onclick="guardarNuevoClienteFrecuente()" style="width:100%;padding:13px;background:linear-gradient(135deg,#92400E,#D97706);color:#fff;border:none;border-radius:8px;font-family:'Bebas Neue';font-size:17px;letter-spacing:2px;cursor:pointer;margin-top:12px;box-shadow:0 4px 14px rgba(217,119,6,.35);">💾 GUARDAR CLIENTE</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -668,23 +689,6 @@ body::after  { content:none !important; }
 </div>
 
 <div class="container" style="grid-template-columns:1fr;padding-top:0;">
-  <div class="section" style="border:4px solid #D97706;box-shadow:0 0 0 1px rgba(217,119,6,.2),0 4px 16px rgba(217,119,6,.15);">
-    <div class="section-title" style="background:linear-gradient(135deg,#92400E,#D97706);cursor:pointer;" onclick="toggleCrearCliente()">
-      <span style="flex:1;">➕ Crear Cliente</span>
-      <span id="ccArrow">▼</span>
-    </div>
-    <div class="section-body" id="crearClienteBody" style="display:none;">
-      <div class="form-grid">
-        <div class="form-group"><label>Nombre</label><input type="text" id="cfNombre" placeholder="Nombre del cliente"></div>
-        <div class="form-group"><label>Móvil</label><input type="text" id="cfMovil" placeholder="+34 600 000 000"></div>
-        <div class="form-group full"><label>Hotel / Hostal</label><input type="text" id="cfHotel" placeholder="Nombre del hotel (si aplica)"></div>
-        <div class="form-group"><label>Habitación</label><input type="text" id="cfHabitacion" placeholder="Ej: 204"></div>
-        <div class="form-group"><label>Código Postal</label><input type="text" id="cfCp" placeholder="28000"></div>
-        <div class="form-group full"><label>Dirección</label><input type="text" id="cfDireccion" placeholder="Calle, número, piso, puerta"></div>
-      </div>
-      <button type="button" id="btnGuardarCliente" onclick="guardarNuevoClienteFrecuente()" style="width:100%;padding:13px;background:linear-gradient(135deg,#92400E,#D97706);color:#fff;border:none;border-radius:8px;font-family:'Bebas Neue';font-size:17px;letter-spacing:2px;cursor:pointer;margin-top:12px;box-shadow:0 4px 14px rgba(217,119,6,.35);">💾 GUARDAR CLIENTE</button>
-    </div>
-  </div>
 </div>
 
 <footer style="width:100%;text-align:center;padding:18px;margin-top:10px;background:linear-gradient(90deg,#0A3D91,#D90429);color:#fff;font-size:12px;font-weight:600;letter-spacing:.5px;">
@@ -1765,6 +1769,7 @@ function generarTirilla() {
 
   sonidoGenerarTirilla();
   doc.save(`TIRILLA_${cliente.replace(/ /g,'_')}_${ticket}.pdf`);
+  if (typeof guardarClienteActualComoFrecuente === 'function') guardarClienteActualComoFrecuente();
   // Limpiar todo después de generar
   setTimeout(() => {
     pedido = [];
@@ -2116,20 +2121,32 @@ const SUPABASE_KEY = 'sb_publishable_x1cOd7IcfLq-t-EggWeTRA_Uak6NlaJ';
 let _clientesCache = [];
 
 async function fetchClientesFrecuentes() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/clientes?select=*&order=created_at.desc`, {
       headers: {
         'apikey': SUPABASE_KEY,
         'Authorization': `Bearer ${SUPABASE_KEY}`
-      }
+      },
+      signal: ctrl.signal
     });
     if (!res.ok) throw new Error('Error al cargar clientes');
-    _clientesCache = await res.json();
+    const datos = await res.json();
+    if (!Array.isArray(datos)) throw new Error('Respuesta no válida de Supabase');
+    _clientesCache = datos;
     return _clientesCache;
-  } catch(e) {
-    console.error('Error Supabase:', e);
-    return [];
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+function nfAvisoClientes(mensaje) {
+  const aviso = document.createElement('div');
+  aviso.className = 'ut-toast';
+  aviso.textContent = mensaje;
+  document.body.appendChild(aviso);
+  setTimeout(() => aviso.remove(), 5000);
 }
 
 let _editandoClienteId = null;
@@ -2146,16 +2163,21 @@ function editarClienteFrecuente(id) {
   document.getElementById('cfCp').value         = c.cp || '';
   document.getElementById('cfDireccion').value  = c.direccion || '';
 
-  // Abrir el formulario y cambiar el botón a "Actualizar"
+  // Abrir Clientes Guardados y el formulario, y cambiar el botón a "Actualizar"
+  const clientesBody = document.getElementById('clientesGuardadosBody');
+  const clientesArrow = document.getElementById('cgArrow');
+  if (clientesBody) clientesBody.style.display = 'block';
+  if (clientesArrow) clientesArrow.textContent = '▲';
   const body = document.getElementById('crearClienteBody');
   const arrow = document.getElementById('ccArrow');
+  const toggle = document.getElementById('btnCrearClienteToggle');
   if (body) body.style.display = 'block';
   if (arrow) arrow.textContent = '▲';
+  if (toggle) toggle.setAttribute('aria-expanded','true');
 
   const btn = document.getElementById('btnGuardarCliente');
   if (btn) btn.textContent = '✏️ ACTUALIZAR CLIENTE';
 
-  const title = document.querySelector('#crearClienteBody').previousElementSibling;
   // Scroll al formulario
   body.scrollIntoView({behavior:'smooth', block:'center'});
 }
@@ -2186,7 +2208,7 @@ async function guardarNuevoClienteFrecuente() {
           'apikey': SUPABASE_KEY,
           'Authorization': `Bearer ${SUPABASE_KEY}`,
           'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
+          'Prefer': 'return=representation'
         },
         body: JSON.stringify(datos)
       });
@@ -2198,12 +2220,14 @@ async function guardarNuevoClienteFrecuente() {
           'apikey': SUPABASE_KEY,
           'Authorization': `Bearer ${SUPABASE_KEY}`,
           'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
+          'Prefer': 'return=representation'
         },
         body: JSON.stringify(datos)
       });
     }
     if (!res.ok) throw new Error('Error al guardar');
+    const guardados = await res.json().catch(() => []);
+    if (!Array.isArray(guardados) || guardados.length === 0) throw new Error('Supabase no confirmó el guardado');
 
     const eraEdicion = !!_editandoClienteId;
     _editandoClienteId = null;
@@ -2218,15 +2242,19 @@ async function guardarNuevoClienteFrecuente() {
     const btn = document.getElementById('btnGuardarCliente');
     if (btn) btn.textContent = '💾 GUARDAR CLIENTE';
 
-    await renderListaClientes();
+    const listaOk = await renderListaClientes();
     if (typeof sonidoAgregarProducto === 'function') sonidoAgregarProducto();
 
     // Cerrar el formulario tras guardar
     const body = document.getElementById('crearClienteBody');
     const arrow = document.getElementById('ccArrow');
+    const toggle = document.getElementById('btnCrearClienteToggle');
     if (body) body.style.display = 'none';
     if (arrow) arrow.textContent = '▼';
-    alert(eraEdicion ? '✅ Cliente actualizado correctamente' : '✅ Cliente guardado correctamente');
+    if (toggle) toggle.setAttribute('aria-expanded','false');
+    alert(listaOk
+      ? (eraEdicion ? '✅ Cliente actualizado correctamente' : '✅ Cliente guardado correctamente')
+      : '✅ El cliente se guardó en Supabase, pero la lista no se pudo recargar en este momento.');
   } catch(e) {
     alert('⚠️ Error al guardar el cliente. Verifica tu conexión a internet.');
     console.error(e);
@@ -2240,12 +2268,20 @@ async function renderListaClientes() {
 
   cont.innerHTML = '<p style="text-align:center;color:#9CA3AF;font-size:13px;padding:16px;">Cargando clientes...</p>';
 
-  const clientes = await fetchClientesFrecuentes();
+  let clientes;
+  try {
+    clientes = await fetchClientesFrecuentes();
+  } catch(e) {
+    console.error('Error Supabase:', e);
+    if (countEl) countEl.textContent = '—';
+    cont.innerHTML = '<div class="clientes-error">⚠️ No se pudieron cargar los clientes guardados.<br>Revisa la conexión y vuelve a abrir esta sección.</div>';
+    return false;
+  }
   if (countEl) countEl.textContent = clientes.length;
 
   if (clientes.length === 0) {
     cont.innerHTML = '<p style="text-align:center;color:#9CA3AF;font-size:13px;padding:16px;">No hay clientes guardados aún</p>';
-    return;
+    return true;
   }
 
   cont.innerHTML = clientes.map((c) => {
@@ -2266,6 +2302,7 @@ async function renderListaClientes() {
         <button type="button" onclick="eliminarClienteFrecuente(${c.id})" style="background:#FEE2E2;color:#DC2626;border:1.5px solid #FCA5A5;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:14px;flex-shrink:0;">🗑️</button>
       </div>`;
   }).join('');
+  return true;
 }
 
 function seleccionarClienteFrecuente(id) {
@@ -2292,10 +2329,13 @@ async function eliminarClienteFrecuente(id) {
       method: 'DELETE',
       headers: {
         'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Prefer': 'return=representation'
       }
     });
     if (!res.ok) throw new Error('Error al eliminar');
+    const eliminados = await res.json().catch(() => []);
+    if (!Array.isArray(eliminados) || eliminados.length === 0) throw new Error('Supabase no confirmó la eliminación');
     await renderListaClientes();
   } catch(e) {
     alert('⚠️ Error al eliminar el cliente');
@@ -2306,10 +2346,12 @@ async function eliminarClienteFrecuente(id) {
 function toggleCrearCliente() {
   const body = document.getElementById('crearClienteBody');
   const arrow = document.getElementById('ccArrow');
+  const toggle = document.getElementById('btnCrearClienteToggle');
   if (!body) return;
   const visible = body.style.display !== 'none';
   body.style.display = visible ? 'none' : 'block';
   if (arrow) arrow.textContent = visible ? '▼' : '▲';
+  if (toggle) toggle.setAttribute('aria-expanded', visible ? 'false' : 'true');
   // Si se abre manualmente (no por editar), resetear a modo "crear"
   if (!visible) {
     _editandoClienteId = null;
@@ -2344,33 +2386,44 @@ async function guardarClienteActualComoFrecuente() {
     const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/clientes?nombre=eq.${encodeURIComponent(nombre)}&movil=eq.${encodeURIComponent(movil)}&select=id`, {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
     });
+    if (!checkRes.ok) throw new Error('Error comprobando el cliente');
     const existentes = await checkRes.json();
+    if (!Array.isArray(existentes)) throw new Error('Respuesta no válida de Supabase');
 
+    let res;
     if (existentes.length > 0) {
       // Actualizar
-      await fetch(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${existentes[0].id}`, {
+      res = await fetch(`${SUPABASE_URL}/rest/v1/clientes?id=eq.${existentes[0].id}`, {
         method: 'PATCH',
         headers: {
           'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json', 'Prefer': 'return=minimal'
+          'Content-Type': 'application/json', 'Prefer': 'return=representation'
         },
         body: JSON.stringify({ hotel, habitacion, direccion, cp })
       });
     } else {
       // Crear nuevo
-      await fetch(`${SUPABASE_URL}/rest/v1/clientes`, {
+      res = await fetch(`${SUPABASE_URL}/rest/v1/clientes`, {
         method: 'POST',
         headers: {
           'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json', 'Prefer': 'return=minimal'
+          'Content-Type': 'application/json', 'Prefer': 'return=representation'
         },
         body: JSON.stringify({ nombre, movil, hotel, habitacion, direccion, cp })
       });
     }
+    if (!res.ok) throw new Error('Error guardando el cliente');
+    const guardados = await res.json().catch(() => []);
+    if (!Array.isArray(guardados) || guardados.length === 0) throw new Error('Supabase no confirmó el guardado');
+    await renderListaClientes();
   } catch(e) {
     console.error('Error guardando cliente automático:', e);
+    nfAvisoClientes('⚠️ La tirilla se generó, pero el cliente no se pudo guardar en Clientes Guardados.');
   }
 }
+
+// Cargar contador y lista al abrir NexFood, aunque la sección esté cerrada
+renderListaClientes();
 </script>
 </body>
 </html>
