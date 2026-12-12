@@ -3514,13 +3514,17 @@ async function guardarNuevoClienteFrecuente() {
       if (el) el.value = '';
     });
     if (btn) btn.textContent = '💾 GUARDAR CLIENTE';
-    await renderListaClientes();
+    const listaRecargada = await renderListaClientes();
     if (typeof sonidoAgregarProducto === 'function') sonidoAgregarProducto();
     const body = document.getElementById('crearClienteBody');
     const arrow = document.getElementById('ccArrow');
     if (body) body.style.display = 'none';
     if (arrow) arrow.textContent = '▼';
-    alert(eraEdicion ? '✅ Cliente actualizado correctamente' : '✅ Cliente guardado correctamente');
+    if (listaRecargada) {
+      alert(eraEdicion ? '✅ Cliente actualizado correctamente' : '✅ Cliente guardado correctamente');
+    } else {
+      alert('⚠️ Supabase confirmó el guardado, pero no se pudo recargar la lista de clientes. Abre «Clientes Guardados» para reintentarlo; no des por vacía la lista.');
+    }
   } catch(e) {
     alert('⚠️ No se pudo guardar el cliente: ' + (e && e.message ? e.message : 'error de conexión'));
     console.error(e);
@@ -3536,7 +3540,7 @@ async function guardarNuevoClienteFrecuente() {
 async function renderListaClientes() {
   const cont = document.getElementById('listaClientesFrecuentes');
   const countEl = document.getElementById('cfCount');
-  if (!cont) return;
+  if (!cont) return false;
 
   let accessToken;
   try {
@@ -3554,12 +3558,12 @@ async function renderListaClientes() {
       errorSesion.textContent = '⚠️ No se pudo comprobar la sesión por un problema de conexión. Esto no significa que la lista esté vacía.';
       cont.appendChild(errorSesion);
     }
-    return;
+    return false;
   }
   if (!accessToken) {
     nfMostrarClientesBloqueados();
     nfActualizarUIAuth();
-    return;
+    return false;
   }
 
   cont.textContent = '';
@@ -3578,7 +3582,7 @@ async function renderListaClientes() {
     error.style.cssText = 'text-align:center;color:#B91C1C;font-size:13px;padding:16px;font-weight:700;';
     error.textContent = '⚠️ No se pudieron cargar los clientes: ' + (e && e.message ? e.message : 'error de conexión') + '. Esto no significa que la lista esté vacía.';
     cont.appendChild(error);
-    return;
+    return false;
   }
   if (countEl) countEl.textContent = clientes.length;
 
@@ -3588,7 +3592,7 @@ async function renderListaClientes() {
     vacio.style.cssText = 'text-align:center;color:#9CA3AF;font-size:13px;padding:16px;';
     vacio.textContent = 'No hay clientes guardados aún';
     cont.appendChild(vacio);
-    return;
+    return true;
   }
 
   clientes.forEach(c => {
@@ -3628,6 +3632,7 @@ async function renderListaClientes() {
     fila.appendChild(principal); fila.appendChild(btnEditar); fila.appendChild(btnEliminar);
     cont.appendChild(fila);
   });
+  return true;
 }
 
 function seleccionarClienteFrecuente(id) {
@@ -3667,7 +3672,10 @@ async function eliminarClienteFrecuente(id, btn) {
     });
     const filas = await nfSupabaseFilas(res);
     if (!filas.length) throw new Error('Supabase no confirmó ninguna fila eliminada');
-    await renderListaClientes();
+    const listaRecargada = await renderListaClientes();
+    if (!listaRecargada) {
+      alert('⚠️ Supabase confirmó la eliminación, pero no se pudo recargar la lista de clientes. Abre «Clientes Guardados» para reintentarlo; no des por vacía la lista.');
+    }
   } catch(e) {
     alert('⚠️ No se pudo eliminar el cliente: ' + (e && e.message ? e.message : 'error de conexión'));
     console.error(e);
@@ -3738,6 +3746,8 @@ async function guardarClienteActualComoFrecuente() {
   }
   const filas = await nfSupabaseFilas(res);
   if (!filas.length) throw new Error('Supabase no confirmó ninguna fila guardada');
+  const listaRecargada = await renderListaClientes();
+  if (!listaRecargada) throw new Error('Supabase confirmó el guardado, pero no se pudo recargar la lista de clientes');
 }
 
 nfRestaurarSesion();
