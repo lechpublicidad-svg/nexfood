@@ -1156,15 +1156,14 @@ function init() {
 
   // Grupos ordenados. Empleados siempre al final.
   const TILES = [
-    { key:'COMIDA', titulo:'Comida', icono:'🍔', color:'#DC2626', cats:['BURGER','BURRITO','CARNES','POLLO','PESCADOS','TACOS','QUESADILLA','NACHOS','PERRITO','SANDWICH','PIZZA'] },
+    { key:'COMIDA', titulo:'Comida', icono:'🍔', color:'#DC2626', cats:['BURGER','BURRITO','CARNES','POLLO','PESCADOS','TACOS','QUESADILLA','NACHOS','PERRITO','SANDWICH','PIZZA','EXTRAS'] },
     { key:'ENTRANTES', titulo:'Entrantes', icono:'🍟', color:'#F97316', cat:'ENTRANTES' },
     { key:'ENSALADAS', titulo:'Ensaladas', icono:'🥗', color:'#16A34A', cat:'ENSALADAS' },
     { key:'GUARNICION', titulo:'Guarniciones', icono:'🍚', color:'#D97706', cat:'GUARNICION' },
     { key:'REFRESCOS', titulo:'Refrescos', icono:'🥤', color:'#0284C7', cat:'REFRESCOS' },
     { key:'ALCOHOL', titulo:'Alcohol', icono:'🍺', color:'#7C3AED', cats:['CERVEZA','VINOS','CAVA','LICORES','PACKS'] },
     { key:'CIGARRILLOS', titulo:'Cigarrillos', icono:'🚬', color:'#475569', cat:'CIGARRILLOS' },
-    { key:'POSTRES', titulo:'Postres', icono:'🍰', color:'#DB2777', cat:'POSTRES' },
-    { key:'EXTRAS', titulo:'Extras', icono:'➕', color:'#0F766E', cat:'EXTRAS', ancha:true }
+    { key:'POSTRES', titulo:'Postres', icono:'🍰', color:'#DB2777', cat:'POSTRES' }
   ];
   const conocidas = new Set(['EMPLEADOS']);
   TILES.forEach(t => (t.cats || [t.cat]).forEach(c => conocidas.add(c)));
@@ -1175,10 +1174,10 @@ function init() {
     const n = esTodo ? catalogo.length : catalogo.filter(p => p.cat === cat).length;
     const wrap = document.createElement('div');
     wrap.className = 'cat-item' + (esTodo ? ' todo' : '');
-    wrap.style.setProperty('--gc', cat === 'PACKS' ? '#DB2777' : color);
+    wrap.style.setProperty('--gc', cat === 'PACKS' ? '#DB2777' : (cat === 'EXTRAS' ? '#D97706' : color));
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'cat-row'; btn.setAttribute('aria-expanded','false');
-    const nm = document.createElement('span'); nm.className = 'cat-row-name'; nm.textContent = esTodo ? 'TODO · ver todos los productos' : (cat === 'PACKS' ? '🎁 PACKS' : cat);
+    const nm = document.createElement('span'); nm.className = 'cat-row-name'; nm.textContent = esTodo ? 'TODO · ver todos los productos' : (cat === 'PACKS' ? '🎁 PACKS' : (cat === 'EXTRAS' ? '➕ EXTRAS' : cat));
     const ct = document.createElement('span'); ct.className = 'cat-row-count'; ct.textContent = n;
     const ch = document.createElement('span'); ch.className = 'cat-row-chev'; ch.textContent = '▾';
     btn.appendChild(nm); btn.appendChild(ct); btn.appendChild(ch);
