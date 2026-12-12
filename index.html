@@ -1769,7 +1769,6 @@ function generarTirilla() {
 
   sonidoGenerarTirilla();
   doc.save(`TIRILLA_${cliente.replace(/ /g,'_')}_${ticket}.pdf`);
-  if (typeof guardarClienteActualComoFrecuente === 'function') guardarClienteActualComoFrecuente();
   // Limpiar todo después de generar
   setTimeout(() => {
     pedido = [];
