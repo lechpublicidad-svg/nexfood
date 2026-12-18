@@ -729,6 +729,7 @@ body::after  { content:none !important; }
       <div class="domicilio-row">
         <span>Domicilio</span>
         <select id="domPrecio" aria-label="Precio de domicilio" style="width:118px;padding:8px 10px;border:2px solid #B91C1C;border-radius:9px;background:#FFFBEB;color:#7F1D1D;font-weight:900;text-align:center;">
+          <option value="0">Sin domicilio</option>
           <option value="3.99" selected>3,99 €</option>
           <option value="4.99">4,99 €</option>
           <option value="5.99">5,99 €</option>
@@ -1016,7 +1017,7 @@ const NF_BORRADOR_MS = 4 * 60 * 60 * 1000;
 const NF_CAMPOS_BORRADOR = ['cliente','movil','hotel','habitacion','pago','direccion','cp','ciudad','notaExtra','pasteBox'];
 function nfPrecioDomicilio() {
   const v = parseFloat(document.getElementById('domPrecio')?.value);
-  return [3.99,4.99,5.99,6.55].includes(v) ? v : 3.99;
+  return [0,3.99,4.99,5.99,6.55].includes(v) ? v : 3.99;
 }
 function nfGuardarBorrador() {
   try {
@@ -1040,7 +1041,7 @@ function nfRestaurarBorrador() {
     if (Array.isArray(d.pedido)) pedido = d.pedido.filter(i => i && i.nombre && Number.isFinite(+i.precio) && Number.isFinite(+i.qty));
     if (Array.isArray(d.pendientesAmbiguos)) pendientesAmbiguos = d.pendientesAmbiguos;
     NF_CAMPOS_BORRADOR.forEach(id => { const el=document.getElementById(id); if(el && d.campos && d.campos[id] != null) el.value=d.campos[id]; });
-    const dom=document.getElementById('domPrecio'); if(dom) dom.value = String([3.99,4.99,5.99,6.55].includes(+d.domPrecio) ? +d.domPrecio : 3.99);
+    const dom=document.getElementById('domPrecio'); if(dom) dom.value = String([0,3.99,4.99,5.99,6.55].includes(+d.domPrecio) ? +d.domPrecio : 3.99);
     if (document.getElementById('cp')?.value && typeof checkCP==='function') checkCP(document.getElementById('cp').value);
     return true;
   } catch(e) { return false; }
@@ -2124,7 +2125,7 @@ function nfCargarTirilla(i) {
   set('habitacion', s.habitacion); set('direccion', s.direccion); set('cp', s.cp);
   set('ciudad', s.ciudad || 'Madrid'); set('notaExtra', s.nota); set('pago', s.pago);
   set('ticketNum', s.ticket);
-  document.getElementById('domPrecio').value = String([3.99,4.99,5.99,6.55].includes(+s.domPrecio) ? +s.domPrecio : 3.99);
+  document.getElementById('domPrecio').value = String([0,3.99,4.99,5.99,6.55].includes(+s.domPrecio) ? +s.domPrecio : 3.99);
   pedido = JSON.parse(JSON.stringify(s.pedido || []));
   pendientesAmbiguos = [];
   if (typeof checkCP === 'function' && s.cp) checkCP(s.cp);
